@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우리 가계부</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -411,7 +411,7 @@
       if (hi) toast(hi); else if (tap) toast('최신 내역이에요'); talk(); loadDays(tap ? 0 : 3e5); weather();
     }, function (good) { busy = false; got = Date.now(); $('ref').classList.remove('spin'); if (!good && !S) $('sum').textContent = '불러오지 못했어요'; if (good && at && S.ym !== at) load(); });
   }
-  $('ref').onclick = function () { if (KEY) load(true); };
+  $('ref').onclick = function () { renew(3000); if (KEY) load(true); };
   $('lgo').onclick = function () {
     var k = pick($('lk').value.trim()); if (!k) { $('lk').value = ''; $('lk').focus(); return; }
     KEY = k; $('lk').value = ''; history.replaceState(null, '', '#k=' + k); document.body.classList.remove('locked'); $('lock').hidden = true; load();
@@ -603,14 +603,28 @@
   };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('jbox').hidden) shutJar(); });
 
+  // 폰이 옛 화면을 10분쯤 붙잡고 있을 수 있어, 새 화면이 올라왔는지 직접 물어보고 바꾼다
+  var VER = '19987278fce8', verAt = 0;
+  function reopen() { location.reload(); }
+  function renew(ms) {
+    if (Date.now() - verAt < ms) return; verAt = Date.now();
+    fetch(location.pathname, { cache: 'reload', credentials: 'omit' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (x) {
+      var m = x.match(/var VER = '([0-9a-f]{12})'/), did = ''; if (!m || m[1] === VER) return;
+      // 적거나 고치는 중이면 다음에 바꾸고, 같은 버전으로 두 번은 다시 열지 않는다
+      if (cur || !$('back').hidden || !$('pick').hidden || $('go').disabled || $('text').value || $('lk').value) { verAt = 0; return; }
+      try { did = sessionStorage.getItem('ledger-ver'); sessionStorage.setItem('ledger-ver', m[1]); } catch (e) { return; }
+      if (did !== m[1]) reopen();
+    }).catch(function () {});
+  }
   // 앱으로 돌아올 때마다, 그리고 켜 둔 동안 1분마다 새로 불러온다
-  function again(ms) { if (KEY && !document.hidden && !$('lock').offsetParent && !cur && !$('go').disabled && Date.now() - got > ms) load(); }
+  function again(ms) { if (!document.hidden) renew(60000); if (KEY && !document.hidden && !$('lock').offsetParent && !cur && !$('go').disabled && Date.now() - got > ms) load(); }
   document.addEventListener('visibilitychange', function () { again(3000); });
   window.addEventListener('pageshow', function () { again(3000); });
   setInterval(function () { again(60000); }, 10000);
   var kd = stored('ledger-days'); if (kd && KEY && kd.k === KEY && Array.isArray(kd.v)) ANN = kd.v;
   var before = KEY && last(); if (before) { before.talk = null; draw(before); }
   if (KEY) load(); else lock();
+  renew(0);
 </script>
 </body>
 </html>
