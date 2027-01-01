@@ -107,9 +107,14 @@
   .day { margin:20px 6px 8px; font-size:15px; font-weight:700; color:var(--mute); }
   ul { list-style:none; margin:0; padding:4px 0; background:var(--card); border-radius:22px; box-shadow:var(--shadow); overflow:hidden; }
   li button { display:flex; align-items:center; gap:13px; width:100%; padding:11px 16px; text-align:left; }
+  li { display:flex; align-items:center; } li.mine > button { padding-right:60px; } li.yours > button:first-child { flex:1; min-width:0; padding-right:4px; }
+  li button { touch-action:manipulation; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  li .ht { flex:none; justify-content:center; width:48px; height:48px; margin-right:8px; padding:0; border-radius:50%; font-size:20px; line-height:1; } li .ht.off { opacity:.55; } li .ht.pop { animation:pop .35s ease-out; }
+  @keyframes pop { 40% { transform:scale(1.5); } }
+  .pick { position:fixed; z-index:9; display:flex; gap:2px; padding:4px 6px; border-radius:28px; background:var(--card); box-shadow:0 6px 24px rgba(40,10,25,.3); } .pick button { width:48px; height:48px; border-radius:50%; font-size:25px; line-height:1; } .pick button[aria-pressed=true] { background:var(--soft); }
   li button:active { background:var(--field); }
   .hold { margin-top:16px; } .hold li { padding:13px 18px; opacity:.6; }
-  .res { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:16px; } .res button { width:56px; height:48px; border-radius:18px; background:var(--field); font-size:24px; line-height:1; } .res button[aria-pressed=true] { background:var(--soft); box-shadow:inset 0 0 0 2px var(--main); } .res span { font-size:15px; font-weight:600; color:var(--mute); }
+  .res { margin-top:14px; font-size:15px; font-weight:600; color:var(--mute); }
   .re { position:absolute; right:-7px; bottom:-6px; padding:2px 4px; border-radius:12px; background:var(--card); box-shadow:0 1px 4px rgba(60,20,40,.22); font-size:13px; line-height:1.2; white-space:nowrap; }
   .ico { position:relative; flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:16px; font-size:22px; background:hsl(var(--h) 80% 93%); }
   @media (prefers-color-scheme: dark) { .ico { background:hsl(var(--h) 30% 25%); } }
@@ -175,6 +180,7 @@
   <section id="list" aria-label="최근 내역"></section>
 </main>
 <div id="toast" class="toast" role="status"></div>
+<div id="pick" class="pick" role="group" aria-label="반응 고르기" hidden></div>
 <div id="back" class="back" hidden></div>
 <section id="jbox" class="sheet" role="dialog" aria-modal="true" aria-label="같이 모으기" tabindex="-1" hidden>
   <div class="csel">🐷 같이 모으기</div><div id="jWord" class="meta"></div>
@@ -256,19 +262,40 @@
     var c = {}, old = cur[field], e = cur; c[field] = v; cur[field] = v; if (field === 'category') learned = false; calm(); drawEdit();
     call('apiEdit', [id(), c, S.ym], draw, function (good) { if (!good) { e[field] = old; if (cur === e) drawEdit(); } });
   }
-  // 상대가 낸 내역이나 공동 내역에는 반응을 누르고, 내 내역에서는 상대가 남긴 반응을 본다
-  function drawRe() {
-    var box = $('eRe'), i = S.names.indexOf(S.me), e = cur, re = e.re || ['', '']; box.textContent = '';
-    if (e.who !== S.me) [['❤️', '하트'], ['😂', '웃음'], ['👍', '좋아요'], ['😮', '놀람']].forEach(function (x) {
-      var b = el('button', '', x[0]), on = re[i] === x[0]; b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', x[1]); box.appendChild(b);
-      b.onclick = function () {
-        var old = re, now = re.slice(); now[i] = on ? '' : x[0]; e.re = now; drawRe();
-        call('apiReact', [id(), now[i], S.ym], draw, function (good) { if (!good) { e.re = old; if (cur === e) drawRe(); } });
-      };
-    });
-    if (re[1 - i]) box.appendChild(el('span', '', S.names[1 - i] + ' 님이 남긴 반응 ' + re[1 - i]));
-    box.hidden = !box.firstChild;
+  // 상대가 남긴 반응
+  function drawRe() { var i = 1 - S.names.indexOf(S.me), x = (cur.re || [])[i]; $('eRe').hidden = !x; $('eRe').textContent = x ? S.names[i] + ' 님이 남긴 반응 ' + x : ''; }
+  /* ---- 반응: 하트 한 번, 두 번 두드리기, 길게 누르면 고르기 ---- */
+  var FACES = [['❤️', '하트'], ['😂', '웃음'], ['👍', '좋아요'], ['😮', '놀람']], reN = 0, tap = null;
+  function mark(r) { return (r.re || [])[S.names.indexOf(S.me)] || ''; }
+  function face(h, r) { var m = mark(r); h.textContent = m || '🤍'; h.classList.toggle('off', !m); h.setAttribute('aria-pressed', !!m); h.setAttribute('aria-label', r.content + '에 ' + (m ? '남긴 반응 지우기' : '하트 남기기')); }
+  function react(h, r, v) {
+    var old = r.re || ['', ''], now = old.slice(), n = ++reN; now[S.names.indexOf(S.me)] = v; r.re = now; face(h, r); if (v) { h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop'); }
+    S = Object.assign({}, S);   // 이미 받아 오던 옛 내용이 방금 누른 반응을 덮지 않게 한다
+    // 잇달아 누르면 마지막 답만 그리고, 그 사이 달을 옮겼거나 적는 중이면 그리지 않는다
+    call('apiReact', [{ row: r.row, content: r.content, amount: r.amount }, v, S.ym], function (s) { if (n === reN && s.ym === S.ym && !cur && !$('go').disabled) draw(s); },
+      function (good) { if (!good && r.re === now) { r.re = old; face(h, r); toast('반응을 남기지 못했어요'); } });
   }
+  function heart(li, b, r) {
+    var h = el('button', 'ht'), hold = 0, long = false, x = 0, y = 0; face(h, r); li.appendChild(h);
+    b.onclick = function (e) {
+      if (!e.detail) { open(r); return; }   // 화면 읽기나 자판으로 누르면 바로 연다
+      if (tap && tap.row === r.row) { clearTimeout(tap.t); tap = null; if (!mark(r)) react(h, r, '❤️'); return; }
+      if (tap) clearTimeout(tap.t);
+      tap = { row: r.row, t: setTimeout(function () { tap = null; open(r); }, 280) };
+    };
+    h.onclick = function () { if (long) { long = false; return; } react(h, r, mark(r) ? '' : '❤️'); };
+    h.onpointerdown = function (e) { long = false; x = e.clientX; y = e.clientY; clearTimeout(hold); hold = setTimeout(function () { long = true; choose(h, r); }, 450); };
+    h.onpointermove = function (e) { if (Math.abs(e.clientX - x) + Math.abs(e.clientY - y) > 12) clearTimeout(hold); };
+    h.onpointerup = h.onpointercancel = h.onpointerleave = function () { clearTimeout(hold); };
+    h.oncontextmenu = function (e) { e.preventDefault(); };
+  }
+  function choose(h, r) {
+    var p = $('pick'), at = h.getBoundingClientRect(); p.textContent = '';
+    FACES.forEach(function (q) { var c = el('button', '', q[0]), on = mark(r) === q[0]; c.setAttribute('aria-label', q[1]); c.setAttribute('aria-pressed', on); c.onclick = function () { p.hidden = true; react(h, r, on ? '' : q[0]); }; p.appendChild(c); });
+    p.hidden = false; p.style.right = Math.max(8, innerWidth - at.right) + 'px'; p.style.top = (at.top > 130 ? at.top - 62 : at.bottom + 6) + 'px';
+  }
+  document.addEventListener('pointerdown', function (e) { if (!$('pick').contains(e.target)) $('pick').hidden = true; });
+  window.addEventListener('scroll', function () { $('pick').hidden = true; }, { passive: true });
   function drawEdit() {
     drawRe();
     icon($('eIco'), cur.category);
@@ -307,8 +334,9 @@
         var li = el('li', r.row === fresh ? 'new' : ''), b = el('button'), mid = el('span', 'mid'), m = el('span', 'meta'), no = r.category === '미분류';
         m.appendChild(el('span', no ? 'none' : '', no ? '분류를 골라주세요' : r.category)); m.appendChild(document.createTextNode(' · ' + r.who + (r.use === '개인' ? ' · 개인' : '')));
         mid.appendChild(el('span', 'name', r.content)); mid.appendChild(m);
-        var ic = icon(el('span', 'ico'), r.category), re = (r.re || []).join(''); if (re) ic.appendChild(el('span', 're', re)); b.appendChild(ic); b.appendChild(mid); b.appendChild(el('span', 'amt', won(r.amount)));
-        b.onclick = function () { open(r); }; li.appendChild(b); ul.appendChild(li);
+        var ic = icon(el('span', 'ico'), r.category), mine = r.who === S.me, re = (r.re || [])[1 - S.names.indexOf(S.me)]; li.classList.add(mine ? 'mine' : 'yours'); if (re) ic.appendChild(el('span', 're', re)); b.appendChild(ic); b.appendChild(mid); b.appendChild(el('span', 'amt', won(r.amount)));
+        li.appendChild(b); ul.appendChild(li);
+        if (mine) b.onclick = function () { open(r); }; else heart(li, b, r);
       });
     });
     fresh = 0;
@@ -364,7 +392,7 @@
     goal = ym; $('prev').disabled = $('next').disabled = true; $('ref').classList.add('spin');
     call('apiState', [ym], arrive, function (good) { if (!busy) $('ref').classList.remove('spin'); if (!good && goal === ym) { goal = 0; arrows(); } });
   }
-  function lock() { MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); localStorage.removeItem('ledger-days'); } catch (e) {} ANN = []; dayGot = 0; dayVer++; if (!$('cal').hidden) shutCal(); if (!$('jbox').hidden) shutJar(); document.body.classList.add('locked'); $('lock').hidden = false; }
+  function lock() { clearTimeout(tap && tap.t); tap = null; $('pick').hidden = true; MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); localStorage.removeItem('ledger-days'); } catch (e) {} ANN = []; dayGot = 0; dayVer++; if (!$('cal').hidden) shutCal(); if (!$('jbox').hidden) shutJar(); document.body.classList.add('locked'); $('lock').hidden = false; }
   var busy = false, got = 0;
   // 지난번에 본 뒤로 상대가 내 내역에 남긴 반응을 알려 준다
   function newRe(a, b) {
