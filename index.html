@@ -68,7 +68,7 @@
   .talk { display:flex; gap:10px; margin-top:12px; padding:12px 16px; border-radius:20px; background:var(--soft); font-size:15px; font-weight:600; }
 
   .jar .jt { display:flex; align-items:center; gap:10px; } .jar .jt .name { flex:1; min-width:0; } .jar .meta { font-weight:500; white-space:normal; }
-  .jar .jbar { height:10px; margin:8px 0 6px; border-radius:5px; background:var(--soft); overflow:hidden; } .jbar i { display:block; height:100%; border-radius:5px; background:#c92f5f; transition:width .4s; }
+  .jbar { height:10px; margin:8px 0 6px; border-radius:5px; background:var(--soft); overflow:hidden; } .jbar i { display:block; height:100%; border-radius:5px; background:#c92f5f; transition:width .4s; }
   .jf { display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:15px; } .jf span { flex:none; width:92px; color:var(--mute); }
   .jf input { flex:1; min-width:0; height:48px; padding:0 14px; border:2px solid var(--line); border-radius:16px; background:var(--field); color:var(--ink); font:inherit; font-size:16px; outline:0; } .jf input:focus { border-color:var(--main); }
 
@@ -76,14 +76,13 @@
   .aw { display:flex; align-items:center; gap:14px; margin-bottom:8px; padding:11px 16px; border-radius:18px; background:var(--field); } .aw .ae { font-size:26px; line-height:1; } .aw b, .aw .mid span { display:block; } .aw b { font-size:14px; color:var(--main); } .aw .mid span { font-weight:600; }
   .csum { margin-top:10px; padding:10px 14px; border-radius:16px; background:var(--soft); font-size:15px; font-weight:600; text-align:center; } .cday { font-size:15px; font-weight:600; margin-bottom:4px; }
 
-  .tools { display:flex; gap:8px; margin-top:10px; } .tools button { flex:1; height:46px; border-radius:17px; background:var(--card); box-shadow:var(--shadow); font-size:15px; font-weight:600; white-space:nowrap; }
   .bf { display:flex; align-items:center; gap:12px; padding:7px 0; } .bf input { flex:none; width:132px; height:46px; padding:0 12px; border:2px solid var(--line); border-radius:15px; background:var(--field); color:var(--ink); font:inherit; font-size:16px; text-align:right; outline:0; } .bf input:focus { border-color:var(--main); }
   .fsum { margin-bottom:6px; font-size:14px; color:var(--mute); } .jf select { flex:1; height:48px; padding:0 12px; border:2px solid var(--line); border-radius:16px; background:var(--field); color:var(--ink); font:inherit; font-size:16px; }
 
   .meal { margin-top:10px; padding:12px; border-radius:20px; background:var(--card); box-shadow:var(--shadow); } .meal > div:first-child { display:flex; gap:8px; }
-  .meal button { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; height:50px; border-radius:16px; background:var(--field); font-weight:600; } .meal button[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--main); } .meal .full { background:var(--soft); }
-  .meal svg { width:28px; height:28px; overflow:visible; } .meal path { fill:none; stroke:var(--mute); stroke-width:1.3; stroke-linejoin:round; opacity:.55; } .meal path.on { fill:#e0315f; stroke:#e0315f; opacity:1; } .meal .full svg { animation:pop .45s ease-out; }
-  #mText { margin:9px 4px 0; font-size:14px; color:var(--mute); text-align:center; } .meal.both #mText { color:var(--main); font-weight:700; font-size:15px; }
+  .meal button { flex:1; display:flex; align-items:center; justify-content:center; gap:6px; height:44px; border-radius:16px; background:var(--card); box-shadow:var(--shadow); font-size:14px; font-weight:600; } .meal button[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--main); } .meal .full { background:var(--soft); }
+  .meal svg { width:20px; height:20px; overflow:visible; } .meal path { fill:none; stroke:var(--mute); stroke-width:1.3; stroke-linejoin:round; opacity:.55; } .meal path.on { fill:#e0315f; stroke:#e0315f; opacity:1; } .meal .full svg { animation:pop .45s ease-out; }
+  #mText { margin:6px 4px 0; font-size:13px; color:var(--mute); text-align:center; } .meal.both #mText { color:var(--main); font-weight:700; } .meal:not(:has(path.on)) #mText { display:none; }
 
   /* 날짜, 날씨, 기념일 */
   .strip { display:flex; justify-content:space-between; margin:-8px 6px 2px; font-size:15px; font-weight:600; color:var(--mute); }
@@ -165,6 +164,15 @@
   .acts .del.sure { background:var(--warnbg); }
   .acts .ok { background:#c92f5f; color:#fff; }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; transition:none !important; } }
+  .strip { align-items:center; gap:6px; } .strip button { white-space:nowrap; } .strip { margin-left:3px; margin-right:3px; } #date, #wx { flex:none; gap:5px; } .tools { display:flex; gap:9px; min-width:0; overflow-x:auto; scrollbar-width:none; } .tools button { flex:none; font-size:13px; }
+  .hero .talk { margin:-4px -6px 12px; padding:8px 12px; border-radius:14px; background:rgba(255,255,255,.17); font-size:14px; }
+  .who #award { width:40px; font-size:20px; }
+  .pills { display:flex; gap:8px; margin:0 -16px; padding:0 16px; overflow-x:auto; scrollbar-width:none; } .pills::-webkit-scrollbar { display:none; }
+  .meal { padding:0; background:none; box-shadow:none; border-radius:0; }
+  main .tops { gap:8px; margin-top:10px; padding-bottom:4px; } .tops .top { display:flex; align-items:center; gap:6px; min-width:0; padding:8px 13px; border-radius:16px; font-size:14px; white-space:nowrap; } .tops .top .e { font-size:17px; } .tops + section .day:first-child { margin-top:14px; }
+  main .hero { padding:16px 20px 16px; } .hero .bar { margin:8px 0 6px; } main .entry { margin-top:10px; }
+  .pills .note { flex:1 0 auto; width:auto; max-width:calc(100vw - 32px); padding:9px 14px; font-size:14px; }
+
 </style>
 </head>
 <body>
@@ -174,9 +182,10 @@
     <b>내 링크가 필요해요</b><p>받은 비밀 링크를 통째로 붙여넣어 주세요.</p>
     <input id="lk" type="password" autocomplete="off" aria-label="비밀 링크"><button id="lgo" class="go">열기</button>
   </section>
-  <div class="strip"><button id="date" aria-haspopup="dialog"><span></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg></button><button id="wx"></button></div>
+  <div class="strip"><button id="date" aria-haspopup="dialog"><span></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg></button><div id="tools" class="tools" hidden><button id="tBud" aria-haspopup="dialog">🎯 예산</button><button id="tFix" aria-haspopup="dialog" aria-label="고정 지출">🔁 고정</button><button id="jar" aria-haspopup="dialog" hidden></button></div><button id="wx"></button></div>
   <section class="hero">
-    <div class="line"><div class="mon"><button id="prev" aria-label="지난달 보기" disabled>‹</button><span id="sTitle">이번 달 쓴 돈</span><button id="next" aria-label="다음 달 보기" disabled>›</button></div><span class="who"><span id="me"></span><button id="ref" aria-label="새로고침"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button></span></div>
+    <div id="talk" class="talk" hidden><span aria-hidden="true">💬</span><span id="talkText"></span></div>
+    <div class="line"><div class="mon"><button id="prev" aria-label="지난달 보기" disabled>‹</button><span id="sTitle">이번 달 쓴 돈</span><button id="next" aria-label="다음 달 보기" disabled>›</button></div><span class="who"><button id="award" aria-haspopup="dialog" hidden>🏆</button><span id="me"></span><button id="ref" aria-label="새로고침"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button></span></div>
     <div id="sum" class="big">불러오는 중</div>
     <div id="bar" class="bar" hidden><i></i></div>
     <div id="left" class="left" hidden></div>
@@ -185,15 +194,13 @@
     <textarea id="text" rows="1" placeholder="사용처와 금액을 입력해 주세요" aria-label="쓴 돈 적기" enterkeyhint="done"></textarea>
     <button id="go" class="go">저장</button>
   </section>
-  <div id="tools" class="tools" hidden><button id="tSay">🎤 말로 적기</button><button id="tBud" aria-haspopup="dialog">🎯 예산</button><button id="tFix" aria-haspopup="dialog">🔁 고정 지출</button></div>
   <div id="msg" class="msg" role="alert" hidden></div>
+  <div class="pills">
   <button id="bNote" class="note" aria-haspopup="dialog" hidden></button>
-  <div id="talk" class="talk" hidden><span aria-hidden="true">💬</span><span id="talkText"></span></div>
   <button id="note" class="note" hidden></button>
-  <section id="meal" class="meal" aria-label="오늘 뭐 먹지" hidden><div id="mBtns"></div><div id="mText" role="status"></div></section>
-  <button id="jar" class="note jar" aria-haspopup="dialog" hidden></button>
-  <button id="award" class="note" aria-haspopup="dialog" hidden></button>
   <button id="bell" class="note" hidden></button>
+  </div>
+  <section id="meal" class="meal" aria-label="오늘 뭐 먹지" hidden><div id="mBtns"></div><div id="mText" role="status"></div></section>
   <section id="tops" class="tops" aria-label="많이 쓴 분류" hidden></section>
   <section id="list" aria-label="최근 내역"></section>
 </main>
@@ -201,7 +208,7 @@
 <div id="pick" class="pick" role="group" aria-label="반응 고르기" hidden></div>
 <div id="back" class="back" hidden></div>
 <section id="jbox" class="sheet" role="dialog" aria-modal="true" aria-label="같이 모으기" tabindex="-1" hidden>
-  <div class="csel">🐷 같이 모으기</div><div id="jWord" class="meta"></div>
+  <div class="csel">🐷 같이 모으기</div><div id="jWord" class="meta"></div><div id="jBar" class="jbar"><i></i></div>
   <div id="jIn"><div class="label">얼마를 넣을까요</div><div class="dadd"><input id="jPut" inputmode="numeric" autocomplete="off" placeholder="100,000" aria-label="넣을 금액"><button id="jPutGo" class="go">넣기</button></div></div>
   <div id="jHead" class="label"></div>
   <label class="jf"><span>이름</span><input id="jName" maxlength="20" autocomplete="off" placeholder="여행 자금"></label>
@@ -350,18 +357,19 @@
   /* ---- 첫 화면 ---- */
   function draw(s) {
     S = s; goal = 0; keep(s);
-    $('sTitle').textContent = (Math.floor(s.ym / 100) === Math.floor(s.now / 100) ? '' : Math.floor(s.ym / 100) + '년 ') + s.month + '월에 쓴 돈'; $('prev').disabled = !s.prev; $('next').disabled = !s.next; $('me').textContent = s.me;
+    $('sTitle').textContent = (Math.floor(s.ym / 100) === Math.floor(s.now / 100) ? '' : Math.floor(s.ym / 100) + '년 ') + s.month + (Math.floor(s.ym / 100) === Math.floor(s.now / 100) ? '월에 쓴 돈' : '월 쓴 돈'); $('prev').disabled = !s.prev; $('next').disabled = !s.next; $('me').textContent = s.me; $('me').hidden = s.ym !== s.now;
     $('sum').textContent = num(s.spend); $('sum').appendChild(el('small', '', '원'));
     var has = s.budget > 0, p = has ? s.spend / s.budget : 0;
     $('bar').hidden = $('left').hidden = !has; $('bar').firstChild.style.width = Math.max(0, Math.min(100, p * 100)) + '%';
     $('left').textContent = has ? (p > 1 ? '예산보다 ' + won(s.spend - s.budget) + ' 더 썼어요' : '예산이 ' + won(s.budget - s.spend) + ' 남았어요') : '';
     var box = $('tops'); box.textContent = ''; box.hidden = !s.top.length;
-    s.top.forEach(function (t) { var c = el('div', 'top'); c.appendChild(el('span', 'e', look(t.name)[1])).setAttribute('aria-hidden', 'true'); c.appendChild(el('span', 'n', t.name)); c.appendChild(el('span', 'a', won(t.amount))); if (t.over) c.appendChild(el('span', 'o', won(t.over) + ' 넘음')); else if (s.plan && s.plan[t.name]) c.appendChild(el('span', 'n', '예산의 ' + Math.round(t.amount / s.plan[t.name] * 100) + '%')); box.appendChild(c); });
+    s.top.forEach(function (t) { var c = el('div', 'top'); c.appendChild(el('span', 'e', look(t.name)[1])).setAttribute('aria-hidden', 'true'); c.appendChild(el('span', 'n', t.name)); c.appendChild(el('span', 'a', won(t.amount))); if (t.over) c.appendChild(el('span', 'o', won(t.over) + ' 넘음')); else if (s.plan && s.plan[t.name]) c.appendChild(el('span', 'n', '' + Math.round(t.amount / s.plan[t.name] * 100) + '%')); box.appendChild(c); });
     drawList(s.recent); showTalk(); drawDay(); drawJar(); drawAward(); drawBell(); drawMeal(); drawTools();
   }
   // 오늘의 한마디: 늦거나 실패해도 가계부는 그대로 쓴다. 이번 달을 볼 때만 보인다
   var line = '', lineDay = '';
-  function showTalk() { $('talkText').textContent = line; $('talk').hidden = !line || S.ym !== S.now; }
+  try { var lt = stored('ledger-talk'); if (lt && lt[0] === new Date().toDateString()) line = String(lt[1]); } catch (e) {}
+  function showTalk() { if (line && lineDay) store('ledger-talk', [lineDay, line]); $('talkText').textContent = line; $('talk').hidden = !line || S.ym !== S.now; }
   function told(t) { if (!t) return false; line = t.line || ''; lineDay = t.done ? new Date().toDateString() : ''; showTalk(); return true; }
   function talk() { if (S && told(S.talk)) return; var d = new Date().toDateString(); if (lineDay === d) return; call('apiTalk', [], function (t) { line = t.line || ''; lineDay = t.done ? d : ''; if (S) showTalk(); }, null, true); }
   function drawList(all) {
@@ -512,8 +520,9 @@
         return pic(x.e.name) + ' ' + (x.n === 0 ? '오늘은 ' + is : x.n === 1 ? '내일은 ' + is : x.e.name + (b ? '이 ' : '가 ') + x.n + '일 남았어요');
       });
   }
+  function dateShort(t) { t = t.replace('요일', ''); return t.length > 8 ? t.slice(0, -2) : t; }   // 12월 30일처럼 길면 요일을 빼 한 줄에 맞춘다
   function drawDay() {
-    $('date').firstChild.textContent = mdw(today());
+    $('date').firstChild.textContent = dateShort(mdw(today()));
     var box = $('note'), a = notices(today()); box.textContent = ''; box.hidden = !a.length || (S && S.ym !== S.now);
     a.forEach(function (x) { box.appendChild(el('span', '', x)); });
   }
@@ -606,10 +615,7 @@
   function jarWord(j) { return j.saved >= j.amt ? '목표를 다 모았어요! 🎉' : jarPct(j) + '% 모았어요 · ' + won(j.amt - j.saved) + ' 남았어요'; }
   function drawJar() {
     var b = $('jar'), j = S.jar; b.textContent = ''; b.hidden = j === undefined || S.ym !== S.now; if (b.hidden) return;
-    if (!j) { b.appendChild(el('span', '', '🐷 같이 모을 목표를 정해 보세요')); return; }
-    var t = el('span', 'jt'); t.appendChild(el('span', 'name', '🐷 ' + j.name)); t.appendChild(el('span', 'amt', won(j.saved))); b.appendChild(t);
-    var bar = el('span', 'jbar'), i = el('i'); i.style.width = Math.min(100, jarPct(j)) + '%'; bar.appendChild(i); b.appendChild(bar);
-    b.appendChild(el('span', 'meta', jarWord(j)));
+    b.textContent = '🐷 모으기'; $('jBar').hidden = !j; if (j) $('jBar').firstChild.style.width = Math.min(100, jarPct(j)) + '%';
   }
   function digits(i) { return Number(i.value.replace(/\D/g, '').slice(0, 11)); }
   function fillJar() {
@@ -690,7 +696,7 @@
   }
   // 지난달을 볼 때는 늘, 이번 달은 첫 일주일 동안 지난달 상장을 보여 준다
   function awardOf() { if (!S || !S.out) return null; var s = S.ym < S.now ? S : ymdw(today()).d <= 7 && S.prev ? monthOf(S.prev) : null; return s && awards(s).length ? s : null; }
-  function drawAward() { var s = awardOf(); $('award').hidden = !s; if (s) $('award').textContent = '🏆 ' + s.month + '월 상장' + (S.ym < S.now ? ' 보기' : '이 나왔어요'); }
+  function drawAward() { var s = awardOf(); $('award').hidden = !s; if (s) $('award').setAttribute('aria-label', s.month + '월 상장 보기'); }
   function openAward() {
     var s = awardOf(), box = $('aList'); if (!s) return; from = document.activeElement; box.textContent = ''; $('aTitle').textContent = Math.floor(s.ym / 100) + '년 ' + s.month + '월 상장';
     awards(s).forEach(function (a) { var d = el('div', 'aw'); d.appendChild(el('span', 'ae', a[0])).setAttribute('aria-hidden', 'true'); var m = el('span', 'mid'); m.appendChild(el('b', '', a[1])); m.appendChild(el('span', '', a[2])); d.appendChild(m); box.appendChild(d); });
@@ -767,7 +773,7 @@
       a.push([p, p > 1 ? '⚠️ ' + t.name + ' 예산을 ' + won(t.amount - b) + ' 넘었어요' : '🎯 ' + t.name + ' 예산이 ' + won(b - t.amount) + ' 남았어요']);
     });
     a.sort(function (x, y) { return y[0] - x[0]; }); box.hidden = !a.length;
-    a.slice(0, 2).forEach(function (x, i) { box.appendChild(el('span', '', x[1] + (i && a.length > 2 ? ' 외 ' + (a.length - 2) + '개' : ''))); });
+    if (a.length) box.textContent = a[0][1] + (a.length > 1 ? ' 외 ' + (a.length - 1) + '개' : '');
   }
   function budSum() { var n = 0; [].forEach.call($('bList').querySelectorAll('input'), function (i) { n += digits(i); }); $('bSum').textContent = n ? '모두 합치면 한 달에 ' + won(n) : '정하고 싶은 분류만 적으면 돼요'; }
   function openBud() {
@@ -825,11 +831,8 @@
   };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { popdown('bbox'); popdown('fbox'); } });
 
-  /* ---- 말로 적기: 웹 앱은 마이크를 바로 켤 수 없어 자판을 열고 마이크를 누르도록 알려 준다 ---- */
-  $('tSay').onclick = function () { scrollTo(0, 0); $('text').focus({ preventScroll: true }); toast('자판의 🎤를 누르고 "스타벅스 만이천 원"처럼 말해 보세요'); };
-
   // 폰이 옛 화면을 10분쯤 붙잡고 있을 수 있어, 새 화면이 올라왔는지 직접 물어보고 바꾼다
-  var VER = 'f51ad18ea7ae', verAt = 0;
+  var VER = '0ec3a37e6150', verAt = 0;
   function reopen() { location.reload(); }
   function renew(ms) {
     if (Date.now() - verAt < ms) return; verAt = Date.now();
