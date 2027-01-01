@@ -164,6 +164,7 @@
   .acts .del.sure { background:var(--warnbg); }
   .acts .ok { background:#c92f5f; color:#fff; }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; transition:none !important; } }
+  .hero, #list { touch-action:pan-y pinch-zoom; } main { overflow-x:clip; }
   .strip { align-items:center; gap:6px; } .strip button { white-space:nowrap; } .strip { margin-left:3px; margin-right:3px; } #date, #wx { flex:none; gap:5px; } .tools { display:flex; gap:9px; min-width:0; overflow-x:auto; scrollbar-width:none; } .tools button { flex:none; font-size:13px; }
   .hero .talk { margin:-4px -6px 12px; padding:8px 12px; border-radius:14px; background:rgba(255,255,255,.17); font-size:14px; }
   .who #award { width:40px; font-size:20px; }
@@ -831,8 +832,37 @@
   };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { popdown('bbox'); popdown('fbox'); } });
 
+  /* ---- 쓸어서 달 넘기기: 오른쪽으로 쓸면 지난달, 왼쪽으로 쓸면 다음 달 ---- */
+  (function () {
+    var hero = document.querySelector('.hero'), parts = [hero, $('list')], g = null, until = 0;
+    function shift(x, how) { parts.forEach(function (p) { p.style.transition = how || 'none'; p.style.transform = x ? 'translateX(' + x + 'px)' : ''; }); }
+    function back() { shift(0, 'transform .2s ease-out'); }
+    parts.forEach(function (p) {
+      p.addEventListener('touchstart', function (e) {
+        var t = e.touches[0]; g = null;
+        // 화면 맨 끝은 아이폰의 뒤로 가기 자리라 비워 둔다
+        if (!S || e.touches.length > 1 || t.clientX < 24 || t.clientX > innerWidth - 24) return;
+        g = { x: t.clientX, y: t.clientY, dx: 0, on: false, at: Date.now() };
+      }, { passive: true });
+      p.addEventListener('touchmove', function (e) {
+        if (!g) return; if (e.touches.length > 1) { g = null; back(); return; }
+        var t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+        if (!g.on) { if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return; if (Math.abs(dx) < Math.abs(dy) * 1.5) { g = null; return; } g.on = true; }
+        g.dx = dx; shift(dx * ((dx > 0 ? S.prev : S.next) ? .5 : .12));
+      }, { passive: true });
+      p.addEventListener('touchend', function () {
+        var m = g; g = null; if (!m || !m.on) return; until = Date.now() + 400;
+        var to = m.dx > 0 ? S.prev : S.next, far = Math.abs(m.dx); if (!to || (far < 70 && !(far > 30 && Date.now() - m.at < 250))) { back(); return; }
+        move(to); shift(m.dx > 0 ? -60 : 60); void hero.offsetWidth; back();
+      });
+      p.addEventListener('touchcancel', function () { if (g && g.on) back(); g = null; });
+      // 쓸고 난 손가락이 내역이나 단추를 누른 것으로 치이지 않게 한다
+      p.addEventListener('click', function (e) { if (Date.now() < until) { e.preventDefault(); e.stopPropagation(); } }, true);
+    });
+  })();
+
   // 폰이 옛 화면을 10분쯤 붙잡고 있을 수 있어, 새 화면이 올라왔는지 직접 물어보고 바꾼다
-  var VER = '0ec3a37e6150', verAt = 0;
+  var VER = '17f3d682b4ef', verAt = 0;
   function reopen() { location.reload(); }
   function renew(ms) {
     if (Date.now() - verAt < ms) return; verAt = Date.now();
