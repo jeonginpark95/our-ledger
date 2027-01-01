@@ -164,6 +164,14 @@
   .acts .del.sure { background:var(--warnbg); }
   .acts .ok { background:#c92f5f; color:#fff; }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; transition:none !important; } }
+  .vs { display:block; width:100%; margin:0 0 -12px; padding:0; color:#fff; font-size:15px; font-weight:600; text-align:left; }
+  :root { --down:#1f7a4d; } @media (prefers-color-scheme: dark) { :root { --down:#7fd6a5; } }
+  #vbox .up { color:var(--warn); } #vbox .down { color:var(--down); } #vSeg { margin:6px 0 12px; } #vSeg:empty { display:none; }
+  .vtop { padding:14px 16px; border-radius:20px; background:var(--field); } .vtop b { display:block; margin-bottom:8px; font-size:21px; } .vl { display:flex; align-items:center; gap:10px; font-size:14px; } .vl span:first-child { flex:none; width:34px; } .vl .vbar { flex:1; height:10px; border-radius:5px; } .vl .amt { min-width:84px; text-align:right; }
+  .vbar { display:block; height:5px; margin-top:3px; border-radius:3px; overflow:hidden; } .vbar i { display:block; height:100%; border-radius:inherit; background:#c92f5f; } .vbar.old i { background:var(--mute); opacity:.45; }
+  .vn { margin:10px 4px 0; font-size:15px; font-weight:600; } .vn.mute { font-size:14px; font-weight:500; color:var(--mute); }
+  .vrow { display:flex; align-items:center; gap:12px; width:100%; padding:9px 0; text-align:left; } .vrow .amt, .vs1 .amt { font-size:14px; }
+  .vshops { margin:0 0 8px 22px; padding:4px 0 4px 14px; border-left:3px solid var(--line); } .vs1 { display:flex; align-items:center; gap:10px; padding:6px 0; } .vs1 .name { font-size:15px; } .vs1 .meta { font-size:13px; white-space:normal; }
   .hero, #list { touch-action:pan-y pinch-zoom; } main { overflow-x:clip; }
   .strip { align-items:center; gap:6px; } .strip button { white-space:nowrap; } .strip { margin-left:3px; margin-right:3px; } #date, #wx { flex:none; gap:5px; } .tools { display:flex; gap:9px; min-width:0; overflow-x:auto; scrollbar-width:none; } .tools button { flex:none; font-size:13px; }
   .hero .talk { margin:-4px -6px 12px; padding:8px 12px; border-radius:14px; background:rgba(255,255,255,.17); font-size:14px; }
@@ -190,6 +198,7 @@
     <div id="sum" class="big">불러오는 중</div>
     <div id="bar" class="bar" hidden><i></i></div>
     <div id="left" class="left" hidden></div>
+    <button id="vs" class="vs" aria-haspopup="dialog" hidden></button>
   </section>
   <section class="entry">
     <textarea id="text" rows="1" placeholder="사용처와 금액을 입력해 주세요" aria-label="쓴 돈 적기" enterkeyhint="done"></textarea>
@@ -222,6 +231,11 @@
   <div class="atop"><span aria-hidden="true">🏆</span><b id="aTitle"></b><span class="meta">한 달 동안 수고하셨어요</span></div>
   <div id="aList"></div>
   <div class="acts"><button id="aShut" class="ok">닫기</button></div>
+</section>
+<section id="vbox" class="sheet" role="dialog" aria-modal="true" aria-label="지난달과 비교" tabindex="-1" hidden>
+  <div id="vHead" class="csel"></div><div id="vSeg" class="chips"></div>
+  <div id="vList"></div>
+  <div class="acts"><button id="vShut" class="ok">닫기</button></div>
 </section>
 <section id="bbox" class="sheet" role="dialog" aria-modal="true" aria-label="분류별 예산" tabindex="-1" hidden>
   <div class="csel">🎯 분류별 한 달 예산</div><div id="bSum" class="meta"></div>
@@ -365,7 +379,7 @@
     $('left').textContent = has ? (p > 1 ? '예산보다 ' + won(s.spend - s.budget) + ' 더 썼어요' : '예산이 ' + won(s.budget - s.spend) + ' 남았어요') : '';
     var box = $('tops'); box.textContent = ''; box.hidden = !s.top.length;
     s.top.forEach(function (t) { var c = el('div', 'top'); c.appendChild(el('span', 'e', look(t.name)[1])).setAttribute('aria-hidden', 'true'); c.appendChild(el('span', 'n', t.name)); c.appendChild(el('span', 'a', won(t.amount))); if (t.over) c.appendChild(el('span', 'o', won(t.over) + ' 넘음')); else if (s.plan && s.plan[t.name]) c.appendChild(el('span', 'n', '' + Math.round(t.amount / s.plan[t.name] * 100) + '%')); box.appendChild(c); });
-    drawList(s.recent); showTalk(); drawDay(); drawJar(); drawAward(); drawBell(); drawMeal(); drawTools();
+    drawList(s.recent); showTalk(); drawDay(); drawJar(); drawAward(); drawBell(); drawMeal(); drawTools(); drawVs();
   }
   // 오늘의 한마디: 늦거나 실패해도 가계부는 그대로 쓴다. 이번 달을 볼 때만 보인다
   var line = '', lineDay = '';
@@ -423,7 +437,7 @@
   function last() { try { var o = JSON.parse(localStorage.getItem('ledger-last')), d = new Date(); if (!o || o.k !== KEY || !o.m) return null; MON = o.m; return MON[d.getFullYear() * 100 + d.getMonth() + 1] || null; } catch (e) { return null; } }
   function arrows() { $('prev').disabled = !S.prev; $('next').disabled = !S.next; }
   function arrive(s) {
-    if (s.ym !== S.ym) { keep(s); drawAward(); }
+    if (s.ym !== S.ym) { keep(s); drawAward(); drawVs(); }
     if (goal !== s.ym) return;
     goal = 0; if (cur) arrows(); else { draw(s); ahead(); }
   }
@@ -441,7 +455,7 @@
     goal = ym; $('prev').disabled = $('next').disabled = true; $('ref').classList.add('spin');
     call('apiState', [ym], arrive, function (good) { if (!busy) $('ref').classList.remove('spin'); if (!good && goal === ym) { goal = 0; arrows(); } });
   }
-  function lock() { clearTimeout(tap && tap.t); tap = null; $('pick').hidden = true; MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); localStorage.removeItem('ledger-days'); } catch (e) {} ANN = []; dayGot = 0; dayVer++; if (!$('cal').hidden) shutCal(); if (!$('jbox').hidden) shutJar(); if (!$('abox').hidden) shutAward(); popdown('bbox'); popdown('fbox'); fixL = null; document.body.classList.add('locked'); $('lock').hidden = false; }
+  function lock() { clearTimeout(tap && tap.t); tap = null; $('pick').hidden = true; MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); localStorage.removeItem('ledger-days'); } catch (e) {} ANN = []; dayGot = 0; dayVer++; if (!$('cal').hidden) shutCal(); if (!$('jbox').hidden) shutJar(); if (!$('abox').hidden) shutAward(); popdown('bbox'); popdown('fbox'); popdown('vbox'); fixL = null; document.body.classList.add('locked'); $('lock').hidden = false; }
   var busy = false, got = 0;
   // 지난번에 본 뒤로 상대가 내 내역에 남긴 반응을 알려 준다
   function newRe(a, b) {
@@ -576,7 +590,7 @@
   function hint() { var t = lunar && lunarPick(); $('lHint').textContent = t ? ymdw(sel).y + '년에는 양력 ' + mdw(t) + '이에요' : lunar ? '이 해에는 없는 날이에요' : ''; }
   [['lM', 12, '월'], ['lD', 30, '일']].forEach(function (x) { for (var i = 1; i <= x[1]; i++) { var o = el('option', '', i + x[2]); o.value = i; $(x[0]).appendChild(o); } $(x[0]).onchange = hint; });
   $('date').onclick = $('note').onclick = openCal; $('cShut').onclick = shutCal;
-  $('back').onclick = function () { if (!$('cal').hidden) shutCal(); else if (!$('jbox').hidden) shutJar(); else if (!$('abox').hidden) shutAward(); else if (!$('bbox').hidden) popdown('bbox'); else if (!$('fbox').hidden) popdown('fbox'); else shut(); };
+  $('back').onclick = function () { if (!$('cal').hidden) shutCal(); else if (!$('jbox').hidden) shutJar(); else if (!$('abox').hidden) shutAward(); else if (!$('bbox').hidden) popdown('bbox'); else if (!$('fbox').hidden) popdown('fbox'); else if (!$('vbox').hidden) popdown('vbox'); else shut(); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('cal').hidden) shutCal(); });
   $('cPrev').onclick = function () { if (view > 2026 * 12) { view--; drawCal(); } }; $('cNextM').onclick = function () { if (view < 2046 * 12 + 11) { view++; drawCal(); } };
   $('dName').onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('dGo').click(); } };
@@ -830,7 +844,7 @@
       var f = v.list.filter(function (x) { return x.name === e.name && x.amt === e.amt && x.d === e.d; })[0]; toast(v.state.auto ? '오늘 것을 적었어요. 다음 달부터도 저절로 적혀요' : f ? md(fixNext(f)) + '부터 저절로 적혀요' : '저장했어요');
     }, function () { b.disabled = false; b.textContent = '고정 지출 넣기'; });
   };
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { popdown('bbox'); popdown('fbox'); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { popdown('bbox'); popdown('fbox'); popdown('vbox'); } });
 
   /* ---- 쓸어서 달 넘기기: 오른쪽으로 쓸면 지난달, 왼쪽으로 쓸면 다음 달 ---- */
   (function () {
@@ -861,8 +875,70 @@
     });
   })();
 
+  /* ---- 지난달과 비교 ---- */
+  var vsAll = false, vsOpen = '';
+  /** 두 달을 분류마다 견준다. cap이 있으면 두 달 모두 그날까지만 센다 */
+  function versus(s, p, cap) {
+    var o = {}, r = { now: 0, old: 0, list: [] };
+    [[s, 'now'], [p, 'old']].forEach(function (m) {
+      var ym = Math.floor(m[0].ym / 100) + '-' + two(m[0].ym % 100) + '-';
+      m[0].recent.forEach(function (x) {
+        if (S.out.indexOf(x.category) < 0 || String(x.date).slice(0, 8) !== ym || (cap && Number(x.date.slice(8)) > cap)) return;
+        var c = o[x.category] = o[x.category] || { name: x.category, now: 0, old: 0, shops: {} }, k = x.content || '이름 없음', h = c.shops[k] = c.shops[k] || { name: k, now: 0, old: 0, n: { now: 0, old: 0 } }, a = x.amount || 0;
+        c[m[1]] += a; h[m[1]] += a; h.n[m[1]]++; r[m[1]] += a;
+      });
+    });
+    var by = function (a, b) { return Math.abs(b.now - b.old) - Math.abs(a.now - a.old) || b.now - a.now; };
+    r.list = Object.keys(o).map(function (k) { var c = o[k]; c.shops = Object.keys(c.shops).map(function (n) { return c.shops[n]; }).sort(by); return c; }).sort(by);
+    return r;
+  }
+  function vsCap() { return S.ym === S.now ? ymdw(today()).d : 0; }
+  function vsWord(d) { return d ? won(Math.abs(d)) + (d > 0 ? ' 더' : ' 덜') : '똑같음'; }
+  function drawVs() {
+    var b = $('vs'), p = S && S.out && S.prev && monthOf(S.prev), cap, d; b.hidden = !(S && S.out && S.prev); if (b.hidden) return;
+    if (!p) { b.textContent = '지난달과 비교 ›'; return; }
+    cap = vsCap(); d = versus(S, p, cap); d = d.now - d.old;
+    b.textContent = (cap ? '지난달 이맘때' : S.prev % 100 + '월') + (d ? '보다 ' + vsWord(d) + ' 썼어요 ›' : '와 똑같이 썼어요 ›').replace(/^와/, cap ? '와' : '과');
+  }
+  function vsBar(v, max, cls) { var b = el('span', 'vbar ' + cls), i = el('i'); i.style.width = (max ? Math.max(v ? 2 : 0, v / max * 100) : 0) + '%'; b.appendChild(i); return b; }
+  function vsTone(d) { return d > 0 ? ' up' : d < 0 ? ' down' : ''; }
+  function drawCmp() {
+    var p = monthOf(S.prev), box = $('vList'), day = vsCap(), cap = vsAll ? 0 : day, m1 = S.ym % 100 + '월', m0 = S.prev % 100 + '월'; $('vHead').textContent = '📊 ' + m0 + '과 ' + m1 + ' 비교'; box.textContent = ''; $('vSeg').textContent = '';
+    if (!p) { box.appendChild(el('div', 'fsum', '지난달 내역을 불러오는 중이에요')); return; }
+    if (day) chips($('vSeg'), ['1일~' + day + '일까지', '한 달 전체'], vsAll ? '한 달 전체' : '1일~' + day + '일까지', function (x) { vsAll = x === '한 달 전체'; drawCmp(); });
+    var r = versus(S, p, cap), d = r.now - r.old, top = el('div', 'vtop'), max = Math.max(r.now, r.old), up, down;
+    top.appendChild(el('b', vsTone(d).trim(), d ? won(Math.abs(d)) + (d > 0 ? ' 더 썼어요' : ' 덜 썼어요') : '똑같이 썼어요'));
+    [[m0, r.old, 'old'], [m1, r.now, 'now']].forEach(function (x) { var l = el('div', 'vl'); l.appendChild(el('span', '', x[0])); l.appendChild(vsBar(x[1], max, x[2])); l.appendChild(el('span', 'amt', won(x[1]))); top.appendChild(l); });
+    box.appendChild(top);
+    up = r.list.filter(function (c) { return c.now > c.old; })[0]; down = r.list.filter(function (c) { return c.now < c.old; })[0];
+    if (up) box.appendChild(el('div', 'vn', '📈 가장 늘어난 건 ' + up.name + ' · ' + won(up.now - up.old)));
+    if (down) box.appendChild(el('div', 'vn', '📉 가장 줄어든 건 ' + down.name + ' · ' + won(down.old - down.now)));
+    // 지난달 중간부터 적기 시작했으면 지난달 금액이 실제보다 적다
+    var first = Math.floor(S.prev / 100) + '-' + two(S.prev % 100); if (S.since && S.since.slice(0, 7) === first && Number(S.since.slice(8)) > 1) box.appendChild(el('div', 'vn mute', m0 + '은 ' + Number(S.since.slice(8)) + '일부터 적어서 실제보다 적을 수 있어요'));
+    if (day && vsAll) box.appendChild(el('div', 'vn mute', m1 + '은 아직 안 끝났어요'));
+    if (!r.list.length) { box.appendChild(el('div', 'fsum', '아직 비교할 내역이 없어요')); return; }
+    box.appendChild(el('div', 'label', '분류별 · 누르면 어디서 달라졌는지 보여요'));
+    var big = Math.max.apply(null, r.list.map(function (c) { return Math.max(c.now, c.old); }));
+    r.list.forEach(function (c) {
+      var d = c.now - c.old, b = el('button', 'vrow'), m = el('span', 'mid'), on = vsOpen === c.name; b.setAttribute('aria-expanded', on); b.appendChild(icon(el('span', 'ico'), c.name));
+      m.appendChild(el('span', 'name', c.name)); m.appendChild(el('span', 'meta', won(c.old) + ' → ' + won(c.now))); m.appendChild(vsBar(c.old, big, 'old')); m.appendChild(vsBar(c.now, big, 'now')); b.appendChild(m); b.appendChild(el('span', 'amt' + vsTone(d), vsWord(d)));
+      b.onclick = function () { var y = $('vbox').scrollTop; vsOpen = on ? '' : c.name; drawCmp(); $('vbox').scrollTop = y; }; box.appendChild(b);
+      if (!on) return;
+      var w = el('div', 'vshops'); c.shops.slice(0, 8).forEach(function (h) {
+        var l = el('div', 'vs1'), q = el('span', 'mid'), e = h.now - h.old; q.appendChild(el('span', 'name', h.name)); q.appendChild(el('span', 'meta', m0 + ' ' + (h.n.old ? h.n.old + '번 ' + won(h.old) : '없음') + ' → ' + m1 + ' ' + (h.n.now ? h.n.now + '번 ' + won(h.now) : '없음'))); l.appendChild(q); l.appendChild(el('span', 'amt' + vsTone(e), vsWord(e))); w.appendChild(l);
+      });
+      if (c.shops.length > 8) w.appendChild(el('div', 'meta', '그 밖에 ' + (c.shops.length - 8) + '곳')); box.appendChild(w);
+    });
+  }
+  function openVs() {
+    if (!S || !S.out || !S.prev) return; vsAll = false; vsOpen = ''; drawCmp(); popup('vbox');
+    // 상대가 지난달 것을 고쳤을 수 있어 새로 받아 다시 그린다
+    call('apiState', [S.prev], function (s) { arrive(s); if (!$('vbox').hidden && S.prev === s.ym) { var y = $('vbox').scrollTop; drawCmp(); $('vbox').scrollTop = y; } }, null, true);
+  }
+  $('vs').onclick = openVs; $('vShut').onclick = function () { popdown('vbox'); };
+
   // 폰이 옛 화면을 10분쯤 붙잡고 있을 수 있어, 새 화면이 올라왔는지 직접 물어보고 바꾼다
-  var VER = '17f3d682b4ef', verAt = 0;
+  var VER = 'ddb73e95733c', verAt = 0;
   function reopen() { location.reload(); }
   function renew(ms) {
     if (Date.now() - verAt < ms) return; verAt = Date.now();
