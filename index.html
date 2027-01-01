@@ -82,6 +82,7 @@
   ul { list-style:none; margin:0; padding:4px 0; background:var(--card); border-radius:22px; box-shadow:var(--shadow); overflow:hidden; }
   li button { display:flex; align-items:center; gap:13px; width:100%; padding:11px 16px; text-align:left; }
   li button:active { background:var(--field); }
+  .hold { margin-top:16px; } .hold li { padding:13px 18px; opacity:.6; }
   .ico { flex:none; display:grid; place-items:center; width:44px; height:44px; border-radius:16px; font-size:22px; background:hsl(var(--h) 80% 93%); }
   @media (prefers-color-scheme: dark) { .ico { background:hsl(var(--h) 30% 25%); } }
   .mid { flex:1; min-width:0; }
@@ -214,7 +215,7 @@
 
   /* ---- 첫 화면 ---- */
   function draw(s) {
-    S = s;
+    S = s; keep(s);
     $('sTitle').textContent = (Math.floor(s.ym / 100) === Math.floor(s.now / 100) ? '' : Math.floor(s.ym / 100) + '년 ') + s.month + '월에 쓴 돈'; $('prev').disabled = !s.prev; $('next').disabled = !s.next; $('me').textContent = s.me;
     $('sum').textContent = num(s.spend); $('sum').appendChild(el('small', '', '원'));
     var has = s.budget > 0, p = has ? s.spend / s.budget : 0;
@@ -227,7 +228,8 @@
   // 오늘의 한마디: 늦거나 실패해도 가계부는 그대로 쓴다. 이번 달을 볼 때만 보인다
   var line = '', lineDay = '';
   function showTalk() { $('talkText').textContent = line; $('talk').hidden = !line || S.ym !== S.now; }
-  function talk() { var d = new Date().toDateString(); if (lineDay === d) return; call('apiTalk', [], function (t) { line = t.line || ''; lineDay = t.done ? d : ''; if (S) showTalk(); }, null, true); }
+  function told(t) { if (!t) return false; line = t.line || ''; lineDay = t.done ? new Date().toDateString() : ''; showTalk(); return true; }
+  function talk() { if (S && told(S.talk)) return; var d = new Date().toDateString(); if (lineDay === d) return; call('apiTalk', [], function (t) { line = t.line || ''; lineDay = t.done ? d : ''; if (S) showTalk(); }, null, true); }
   function drawList(all) {
     var box = $('list'), days = {}; box.textContent = '';
     if (!all.length) { var q = el('ul'), n = el('li', 'empty', S.ym === S.now ? '아직 적은 내역이 없어요. 위에 첫 지출을 적어보세요.' : '이 달에는 적은 내역이 없어요.'); n.insertBefore(el('b', '', '🌱'), n.firstChild); q.appendChild(n); box.appendChild(el('h2', 'day', '최근 내역')); box.appendChild(q); return; }
@@ -254,10 +256,13 @@
     var t = $('text').value.trim(); if (!t) { $('text').focus(); return; }
     if ($('go').disabled) return;
     $('go').disabled = true; $('go').textContent = '저장 중';
+    // 기다리는 동안 적은 글을 목록 맨 위에 먼저 보여 준다
+    var hold = el('ul', 'hold'), hi = el('li'); hi.appendChild(el('span', 'name', t)); hi.appendChild(el('span', 'meta', '저장하는 중')); hold.appendChild(hi); $('list').insertBefore(hold, $('list').firstChild);
+    $('text').value = ''; grow(); $('text').blur();
     call('apiAdd', [t], function (v) {
-      var e = v.entry; if ($('text').value.trim() === t) $('text').value = ''; grow(); $('text').blur();
+      var e = v.entry;
       fresh = e.row; draw(v.state); talk(); toast('저장했어요 · ' + (e.content.length > 12 ? e.content.slice(0, 12) + '…' : e.content) + ' ' + won(e.amount));
-    }, function () { $('go').disabled = false; $('go').textContent = '저장'; });
+    }, function (good) { if (!good) { hold.remove(); if (!$('text').value) $('text').value = t; grow(); } $('go').disabled = false; $('go').textContent = '저장'; });
   };
   $('text').onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('go').click(); } };
   $('close').onclick = $('back').onclick = shut;
@@ -269,7 +274,10 @@
   };
   $('learn').onclick = function () { var e = cur; $('learn').disabled = true; call('apiLearn', [cur.content, cur.category], function () { if (cur === e) { learned = true; drawEdit(); } }, function () { if (cur === e) $('learn').disabled = learned; }); };
   /* ---- 시작 ---- */
-  function lock() { document.body.classList.add('locked'); $('lock').hidden = false; }
+  // 지난번 화면을 폰에 남겨 두었다가 열자마자 보여 준다. 새 내용은 뒤에서 받아 온다
+  function keep(s) { try { if (s && s.ym === s.now) localStorage.setItem('ledger-last', JSON.stringify({ k: KEY, s: s })); } catch (e) {} }
+  function last() { try { var o = JSON.parse(localStorage.getItem('ledger-last')), d = new Date(); return o && o.k === KEY && o.s.now === d.getFullYear() * 100 + d.getMonth() + 1 ? o.s : null; } catch (e) { return null; } }
+  function lock() { try { localStorage.removeItem('ledger-last'); } catch (e) {} document.body.classList.add('locked'); $('lock').hidden = false; }
   var busy = false, got = 0;
   function load(tap) {
     if (busy) return; busy = true; $('ref').classList.add('spin');
@@ -291,6 +299,7 @@
   document.addEventListener('visibilitychange', function () { again(3000); });
   window.addEventListener('pageshow', function () { again(3000); });
   setInterval(function () { again(60000); }, 10000);
+  var before = KEY && last(); if (before) { before.talk = null; draw(before); }
   if (KEY) load(); else lock();
 </script>
 </body>
