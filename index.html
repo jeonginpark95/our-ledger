@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우리 가계부</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -65,6 +65,26 @@
 
   /* 오늘의 한마디 */
   .talk { display:flex; gap:10px; margin-top:12px; padding:12px 16px; border-radius:20px; background:var(--soft); font-size:15px; font-weight:600; }
+
+  /* 날짜, 날씨, 기념일 */
+  .strip { display:flex; justify-content:space-between; margin:-8px 6px 2px; font-size:15px; font-weight:600; color:var(--mute); }
+  .strip button { display:flex; align-items:center; gap:6px; }
+  .note { display:block; width:100%; margin-top:10px; padding:11px 16px; border-radius:20px; background:var(--card); box-shadow:var(--shadow); font-size:15px; font-weight:600; text-align:left; }
+  .note span { display:block; }
+  .chead { display:flex; align-items:center; justify-content:space-between; font-size:19px; } .chead button { width:48px; font-size:28px; line-height:1; }
+  .grid { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; }
+  .grid .wk { font-size:13px; color:var(--mute); } .grid .wk:first-child, .grid .red { color:#d3264f; }
+  .grid button { position:relative; justify-self:center; width:44px; border-radius:50%; font-variant-numeric:tabular-nums; }
+  .grid .now { font-weight:800; box-shadow:inset 0 0 0 2px var(--line); }
+  .grid button[aria-pressed=true] { background:#c92f5f; color:#fff; font-weight:700; }
+  .grid .dot::after { content:""; position:absolute; left:50%; bottom:5px; width:6px; height:6px; margin-left:-3px; border-radius:50%; background:var(--main); } .grid .dot[aria-pressed=true]::after { background:#fff; }
+  @media (prefers-color-scheme: dark) { .grid .wk:first-child, .grid .red { color:#ff8fac; } .grid .red[aria-pressed=true] { color:#fff; } }
+  .csel { margin:12px 0 4px; font-size:17px; font-weight:700; } .csel small { font-size:14px; font-weight:500; color:var(--mute); }
+  .drow { display:flex; align-items:center; gap:10px; min-height:44px; } .drow .mid { text-align:left; } .drow .amt { font-size:14px; color:var(--mute); } .drow .dx { padding:0 12px; color:var(--warn); font-weight:600; font-size:15px; }
+  .dadd { display:flex; gap:8px; margin:8px 0 10px; } .dadd input { flex:1; min-width:0; height:48px; padding:0 14px; border:2px solid var(--line); border-radius:16px; background:var(--field); color:var(--ink); font:inherit; outline:0; } .dadd input:focus { border-color:var(--main); }
+  .two { display:flex; flex-wrap:wrap; gap:8px 18px; }
+  .lun { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px; font-size:15px; } .lun select { height:44px; padding:0 10px; border:0; border-radius:14px; background:var(--field); color:var(--ink); font:inherit; } .lun span { color:var(--mute); }
+  .by { margin:18px 0 0; font-size:12px; color:var(--mute); }
 
   /* 많이 쓴 곳 */
   .tops { display:flex; gap:10px; margin:16px -16px 0; padding:2px 16px 8px; overflow-x:auto; scrollbar-width:none; }
@@ -128,6 +148,7 @@
     <b>내 링크가 필요해요</b><p>받은 비밀 링크를 통째로 붙여넣어 주세요.</p>
     <input id="lk" type="password" autocomplete="off" aria-label="비밀 링크"><button id="lgo" class="go">열기</button>
   </section>
+  <div class="strip"><button id="date" aria-haspopup="dialog"><span></span><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg></button><button id="wx"></button></div>
   <section class="hero">
     <div class="line"><div class="mon"><button id="prev" aria-label="지난달 보기" disabled>‹</button><span id="sTitle">이번 달 쓴 돈</span><button id="next" aria-label="다음 달 보기" disabled>›</button></div><span class="who"><span id="me"></span><button id="ref" aria-label="새로고침"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button></span></div>
     <div id="sum" class="big">불러오는 중</div>
@@ -140,11 +161,23 @@
   </section>
   <div id="msg" class="msg" role="alert" hidden></div>
   <div id="talk" class="talk" hidden><span aria-hidden="true">💬</span><span id="talkText"></span></div>
+  <button id="note" class="note" hidden></button>
   <section id="tops" class="tops" aria-label="많이 쓴 분류" hidden></section>
   <section id="list" aria-label="최근 내역"></section>
 </main>
 <div id="toast" class="toast" role="status"></div>
 <div id="back" class="back" hidden></div>
+<section id="cal" class="sheet" role="dialog" aria-modal="true" aria-label="기념일 달력" tabindex="-1" hidden>
+  <div class="chead"><button id="cPrev" aria-label="앞 달">‹</button><b id="cTitle"></b><button id="cNextM" aria-label="뒤 달">›</button></div>
+  <div id="cGrid" class="grid"></div>
+  <div id="cSel" class="csel"></div><div id="cList"></div>
+  <div class="dadd"><input id="dName" maxlength="20" autocomplete="off" enterkeyhint="done" placeholder="무슨 날인가요?" aria-label="기념일 이름"><button id="dGo" class="go">저장</button></div>
+  <div class="two"><div id="dKind" class="chips"></div><div id="dRep" class="chips"></div></div>
+  <div id="lBox" class="lun" hidden>음력 <select id="lM" aria-label="음력 월"></select><select id="lD" aria-label="음력 일"></select><span id="lHint"></span></div>
+  <div id="cUp"><div class="label">다가오는 우리 기념일</div><div id="cNext"></div></div>
+  <p class="by">날씨 자료: Open-Meteo.com</p>
+  <div class="acts"><button id="cShut" class="ok">닫기</button></div>
+</section>
 <section id="edit" class="sheet" role="dialog" aria-modal="true" aria-label="내역 고치기" tabindex="-1" hidden>
   <div class="shead"><span id="eIco" class="ico" aria-hidden="true"></span><div class="mid"><span id="eName" class="name"></span><span id="eMeta" class="meta"></span></div><span id="eAmt" class="amt"></span></div>
   <div class="label">분류</div><div id="eCats" class="chips"></div>
@@ -171,7 +204,7 @@
   function say(t) { $('msg').textContent = t || ''; $('msg').hidden = !t; }
   function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(timer); timer = setTimeout(function () { $('toast').classList.remove('on'); }, 2600); }
   function call(name, args, ok, done, quiet) {
-    var bad = function (t) { if (quiet) return; say(t); if (cur) toast(t); if (done) done(false); };
+    var bad = function (t) { if (quiet) return; say(t); if (cur || !$('cal').hidden) toast(t); if (done) done(false); };
     // 머리말을 따로 붙이지 않아야 구글이 바로 받아 준다
     fetch(API_URL, { method: 'POST', body: JSON.stringify({ k: KEY, fn: name, args: args }), credentials: 'omit' })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
@@ -223,7 +256,7 @@
     $('left').textContent = has ? (p > 1 ? '예산보다 ' + won(s.spend - s.budget) + ' 더 썼어요' : '예산이 ' + won(s.budget - s.spend) + ' 남았어요') : '';
     var box = $('tops'); box.textContent = ''; box.hidden = !s.top.length;
     s.top.forEach(function (t) { var c = el('div', 'top'); c.appendChild(el('span', 'e', look(t.name)[1])).setAttribute('aria-hidden', 'true'); c.appendChild(el('span', 'n', t.name)); c.appendChild(el('span', 'a', won(t.amount))); if (t.over) c.appendChild(el('span', 'o', won(t.over) + ' 넘음')); box.appendChild(c); });
-    drawList(s.recent); showTalk();
+    drawList(s.recent); showTalk(); drawDay();
   }
   // 오늘의 한마디: 늦거나 실패해도 가계부는 그대로 쓴다. 이번 달을 볼 때만 보인다
   var line = '', lineDay = '';
@@ -264,7 +297,7 @@
     }, function (good) { if (!good) { hold.remove(); if (!$('text').value) $('text').value = t; grow(); } $('go').disabled = false; $('go').textContent = '저장'; });
   };
   $('text').onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('go').click(); } };
-  $('close').onclick = $('back').onclick = shut;
+  $('close').onclick = shut;
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cur) shut(); });
   $('del').onclick = function () {
     if (!$('del').classList.contains('sure')) { $('del').classList.add('sure'); $('del').textContent = '정말 삭제할까요?'; return; }
@@ -297,7 +330,7 @@
     goal = ym; $('prev').disabled = $('next').disabled = true; $('ref').classList.add('spin');
     call('apiState', [ym], arrive, function (good) { if (!busy) $('ref').classList.remove('spin'); if (!good && goal === ym) { goal = 0; arrows(); } });
   }
-  function lock() { MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); } catch (e) {} document.body.classList.add('locked'); $('lock').hidden = false; }
+  function lock() { MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); localStorage.removeItem('ledger-days'); } catch (e) {} ANN = []; dayGot = 0; dayVer++; if (!$('cal').hidden) shutCal(); document.body.classList.add('locked'); $('lock').hidden = false; }
   var busy = false, got = 0;
   function load(tap) {
     if (busy) return; busy = true; $('ref').classList.add('spin');
@@ -306,7 +339,7 @@
       kept(KEY); got = Date.now();
       // 불러오는 사이에 적거나 고치거나 달을 옮겼으면 옛 내용으로 덮지 않는다
       if (!cur && !goal && !$('go').disabled && S === was) { draw(s); ahead(); }
-      if (tap) toast('최신 내역이에요'); talk();
+      if (tap) toast('최신 내역이에요'); talk(); loadDays(tap ? 0 : 3e5); weather();
     }, function (good) { busy = false; got = Date.now(); $('ref').classList.remove('spin'); if (!good && !S) $('sum').textContent = '불러오지 못했어요'; if (good && at && S.ym !== at) load(); });
   }
   $('ref').onclick = function () { if (KEY) load(true); };
@@ -314,11 +347,157 @@
     var k = pick($('lk').value.trim()); if (!k) { $('lk').value = ''; $('lk').focus(); return; }
     KEY = k; $('lk').value = ''; history.replaceState(null, '', '#k=' + k); document.body.classList.remove('locked'); $('lock').hidden = true; load();
   };
+  /* ---- 기념일과 달력 ---- */
+  function stored(n) { try { return JSON.parse(localStorage.getItem(n)); } catch (e) { return null; } }
+  function store(n, v) { try { localStorage.setItem(n, JSON.stringify(v)); } catch (e) {} }
+  // 음력표: 설날(월일), 윤달이 뒤에 오는 달(없으면 00), 달마다 29일이면 0 30일이면 1
+  var LUN = {"2026":"021700101001010111","2027":"020700010100100111","2028":"0127050110100100110","2029":"021300110110010011","2030":"020300010110101010","2031":"0123031010101101010","2032":"021100100101101101","2033":"0131110100101011101","2034":"021900010010101110","2035":"020800101001001101","2036":"0128061101001001101","2037":"021500110100100101","2038":"020400110101010010","2039":"0124051101101010100","2040":"021200101101101010","2041":"020100100101101101","2042":"0122020100101011011","2043":"021000010010011011","2044":"0130071010010010111","2045":"021700101001001011","2046":"020600101100100101"}, DAY = 864e5, ANN = [], dayGot = 0, dayVer = 0, view = 0, sel = 0, lunar = false, once = false;
+  var HOL = [[1,1,'새해 첫날',1],[3,1,'삼일절',1],[5,1,'노동절',1],[5,5,'어린이날',1],[5,8,'어버이날',0,1],[5,21,'부부의 날',0,1],[6,6,'현충일',1],[7,17,'제헌절',1],[8,15,'광복절',1],[10,3,'개천절',1],[10,9,'한글날',1],[12,25,'성탄절',1]];
+  var LHOL = [[1,1,'설날'],[4,8,'부처님오신날'],[8,15,'추석']];
+  function today() { var d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function ymdw(t) { var d = new Date(t); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), w: d.getUTCDay() }; }
+  function md(t) { var u = ymdw(t); return u.m + '월 ' + u.d + '일'; }
+  function mdw(t) { return md(t) + ' ' + '일월화수목금토'[ymdw(t).w] + '요일'; }
+  function solarOf(y, m, d) {   // 음력 -> 양력. 그달이 29일까지면 30일은 29일로 본다
+    var s = LUN[y]; if (!s) return 0;
+    var p = +s.slice(4, 6), n = s.slice(6), i = m - 1 + (p && m > p ? 1 : 0), t = Date.UTC(y, s.slice(0, 2) - 1, +s.slice(2, 4));
+    for (var j = 0; j < i; j++) t += (29 + +n[j]) * DAY;
+    return t + (Math.min(d, 29 + +n[i]) - 1) * DAY;
+  }
+  function lunarOf(t) {
+    var y = ymdw(t).y; if (!LUN[y] || t < solarOf(y, 1, 1)) y--;
+    var s = LUN[y]; if (!s) return null;
+    var p = +s.slice(4, 6), n = s.slice(6), r = (t - solarOf(y, 1, 1)) / DAY, j = 0;
+    while (j < n.length && r >= 29 + +n[j]) { r -= 29 + +n[j]; j++; }
+    return j < n.length ? { m: p && j >= p ? j : j + 1, d: r + 1, leap: !!p && j === p } : null;
+  }
+  function lunarIn(y, m, d) { return [y - 1, y].map(function (x) { return solarOf(x, m, d); }).filter(function (t) { return t && ymdw(t).y === y; }); }
+  function dates(e, y) {   // 그해에 이 기념일이 오는 날
+    if (e.lunar) return e.once && e.y !== y ? [] : lunarIn(y, e.m, e.d);
+    if (e.once && e.y !== y) return [];
+    return [Date.UTC(y, e.m - 1, Math.min(e.d, new Date(Date.UTC(y, e.m, 0)).getUTCDate()))];
+  }
+  function events(y) {
+    var o = [], off = {};
+    ANN.forEach(function (e) { dates(e, y).forEach(function (t) { o.push({ t: t, name: e.name, own: e, big: true }); }); });
+    LHOL.forEach(function (h) { lunarIn(y, h[0], h[1]).forEach(function (t) { o.push({ t: t, name: h[2], red: true, big: h[0] !== 4 }); if (h[0] !== 4) [-1, 1].forEach(function (i) { o.push({ t: t + i * DAY, name: h[2] + ' 연휴', red: true, quiet: true }); }); }); });
+    HOL.forEach(function (h) { o.push({ t: Date.UTC(y, h[0] - 1, h[1]), name: h[2], red: !!h[3], big: !!h[4] }); });
+    // 대체공휴일: 주말이나 다른 공휴일과 겹치면 다음 평일에 쉰다. 설날과 추석 연휴는 일요일만, 새해 첫날과 현충일은 없다
+    o.forEach(function (e) { if (e.red) (off[e.t] = off[e.t] || []).push(e.name); });
+    Object.keys(off).map(Number).sort(function (a, b) { return a - b; }).forEach(function (t) {
+      var w = ymdw(t).w, a = off[t].filter(function (n) { return !/새해|현충/.test(n); }), f = a.filter(function (n) { return !/설날|추석/.test(n); });
+      if (!(w === 0 && a.length) && !(w === 6 && f.length) && !(off[t].length > 1 && a.length)) return;
+      var d = t + DAY; while (off[d] || ymdw(d).w % 6 === 0) d += DAY;
+      off[d] = ['대체']; o.push({ t: d, name: '대체공휴일', red: true, quiet: true });
+    });
+    return o;
+  }
+  function near(t) { var y = ymdw(t).y; return events(y).concat(ymdw(t + 7 * DAY).y > y ? events(y + 1) : []); }
+  function pic(n) { return /생일|생신|돌/.test(n) ? '🎂' : /결혼|사귄|만난/.test(n) ? '💍' : /기일|제사/.test(n) ? '🕯️' : /성탄|크리스마스/.test(n) ? '🎄' : /설날|추석/.test(n) ? '🎑' : /어버이/.test(n) ? '💐' : '📅'; }
+  function notices(t) {   // 우리 기념일과 명절은 일주일 전부터, 나머지는 당일만
+    return near(t).map(function (e) { return { e: e, n: (e.t - t) / DAY }; })
+      .filter(function (x) { return !x.e.quiet && x.n >= 0 && x.n <= (x.e.big ? 7 : 0); })
+      .sort(function (a, b) { return a.n - b.n || (b.e.own ? 1 : 0) - (a.e.own ? 1 : 0); }).slice(0, 2)
+      .map(function (x) {
+        var c = x.e.name.charCodeAt(x.e.name.length - 1) - 44032, b = c >= 0 && c < 11172 && c % 28 > 0, is = x.e.name + (b ? '이에요' : '예요');
+        return pic(x.e.name) + ' ' + (x.n === 0 ? '오늘은 ' + is : x.n === 1 ? '내일은 ' + is : x.e.name + (b ? '이 ' : '가 ') + x.n + '일 남았어요');
+      });
+  }
+  function drawDay() {
+    $('date').firstChild.textContent = mdw(today());
+    var box = $('note'), a = notices(today()); box.textContent = ''; box.hidden = !a.length || (S && S.ym !== S.now);
+    a.forEach(function (x) { box.appendChild(el('span', '', x)); });
+  }
+  function gotDays(v) { ANN = v; dayGot = Date.now(); dayVer++; store('ledger-days', { k: KEY, v: v }); drawDay(); if (!$('cal').hidden) drawCal(); }
+  function loadDays(ms) {
+    if (Date.now() - dayGot < ms) return; var ver = dayVer; dayGot = Date.now();
+    call('apiDays', [], function (v) { if (ver === dayVer) gotDays(v); }, null, true);
+  }
+  function openCal() {
+    from = document.activeElement; sel = today(); view = ymdw(sel).y * 12 + ymdw(sel).m - 1; lunar = once = false; $('dName').value = '';
+    $('cal').hidden = $('back').hidden = false; document.body.classList.add('lock'); drawCal(); $('cal').scrollTop = 0; $('cal').focus(); loadDays(0);
+  }
+  function shutCal() { $('cal').hidden = $('back').hidden = true; document.body.classList.remove('lock'); if (from && from.isConnected) from.focus({ preventScroll: true }); }
+  function pickDay(t) { sel = t; view = ymdw(t).y * 12 + ymdw(t).m - 1; drawCal(); }
+  function drawCal() {
+    var y = Math.floor(view / 12), m = view % 12, a = Date.UTC(y, m, 1), n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), by = {}, box = $('cGrid'), now = today();
+    events(y).forEach(function (e) { (by[e.t] = by[e.t] || []).push(e); });
+    $('cTitle').textContent = y + '년 ' + (m + 1) + '월'; box.textContent = '';
+    '일월화수목금토'.split('').forEach(function (w) { box.appendChild(el('span', 'wk', w)).setAttribute('aria-hidden', 'true'); });
+    for (var i = 0; i < n; i++) (function (t) {
+      var ev = by[t] || [], b = el('button', (ymdw(t).w === 0 || ev.some(function (e) { return e.red; }) ? 'red' : '') + (t === now ? ' now' : '') + (ev.some(function (e) { return e.own; }) ? ' dot' : ''), String(i + 1));
+      if (!i) b.style.gridColumnStart = ymdw(t).w + 1;
+      b.setAttribute('aria-pressed', t === sel); b.setAttribute('aria-label', [mdw(t)].concat(ev.map(function (e) { return e.name; })).join(', '));
+      b.onclick = function () { pickDay(t); }; box.appendChild(b);
+    })(a + i * DAY);
+    var l = lunarOf(sel); $('cSel').textContent = mdw(sel); $('cSel').appendChild(el('small', '', l ? ' 음력 ' + (l.leap ? '윤' : '') + l.m + '월 ' + l.d + '일' : ''));
+    var list = $('cList'), here = near(sel).filter(function (e) { return e.t === sel; }); list.textContent = '';
+    here.forEach(function (e) { list.appendChild(rowOf(e, sel, true)); });
+    // 다가오는 우리 기념일
+    var up = $('cNext'), soon = []; up.textContent = '';
+    ANN.forEach(function (e) { var y0 = ymdw(now).y, t = dates(e, y0).concat(dates(e, y0 + 1)).filter(function (x) { return x >= now; })[0]; if (t) soon.push({ t: t, name: e.name, own: e }); });
+    soon.sort(function (p, q) { return p.t - q.t; }).forEach(function (e) { up.appendChild(rowOf(e, now, false)); }); $('cUp').hidden = !soon.length;
+    chips($('dKind'), ['양력', '음력'], lunar ? '음력' : '양력', function (x) { lunar = x === '음력'; if (lunar && l) { $('lM').value = l.m; $('lD').value = l.d; } drawCal(); });
+    chips($('dRep'), ['매년', '한 번만'], once ? '한 번만' : '매년', function (x) { once = x === '한 번만'; drawCal(); });
+    $('lBox').hidden = !lunar; hint();
+  }
+  function rowOf(e, base, del) {
+    var d = el('div', 'drow'), b = el(del ? 'span' : 'button', 'mid'), k = (e.t - base) / DAY;
+    b.appendChild(el('span', 'name', pic(e.name) + ' ' + e.name));
+    if (e.own) b.appendChild(el('span', 'meta', (del ? '' : md(e.t) + ' · ') + (e.own.once ? '한 번만' : '매년 ' + (e.own.lunar ? '음력 ' : '') + e.own.m + '월 ' + e.own.d + '일')));
+    d.appendChild(b);
+    if (!del) { b.onclick = function () { pickDay(e.t); $('cal').scrollTop = 0; }; d.appendChild(el('span', 'amt', k ? k + '일 뒤' : '오늘')); }
+    else if (e.own) {
+      var x = el('button', 'dx', '삭제'); d.appendChild(x);
+      x.onclick = function () { if (x.textContent === '삭제') { x.textContent = '정말 삭제'; return; } x.disabled = true; call('apiDayDelete', [e.own], function (v) { gotDays(v); toast('지웠어요'); }, function () { x.disabled = false; x.textContent = '삭제'; }); };
+    }
+    return d;
+  }
+  function lunarPick() { return lunarIn(ymdw(sel).y, +$('lM').value, +$('lD').value)[0] || 0; }
+  function hint() { var t = lunar && lunarPick(); $('lHint').textContent = t ? ymdw(sel).y + '년에는 양력 ' + mdw(t) + '이에요' : lunar ? '이 해에는 없는 날이에요' : ''; }
+  [['lM', 12, '월'], ['lD', 30, '일']].forEach(function (x) { for (var i = 1; i <= x[1]; i++) { var o = el('option', '', i + x[2]); o.value = i; $(x[0]).appendChild(o); } $(x[0]).onchange = hint; });
+  $('date').onclick = $('note').onclick = openCal; $('cShut').onclick = shutCal;
+  $('back').onclick = function () { if (!$('cal').hidden) shutCal(); else shut(); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('cal').hidden) shutCal(); });
+  $('cPrev').onclick = function () { if (view > 2026 * 12) { view--; drawCal(); } }; $('cNextM').onclick = function () { if (view < 2046 * 12 + 11) { view++; drawCal(); } };
+  $('dName').onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('dGo').click(); } };
+  $('dGo').onclick = function () {
+    var name = $('dName').value.trim(), t = lunar ? lunarPick() : sel, u = ymdw(t); if (!name) { $('dName').focus(); return; }
+    if (lunar && once && !t) { toast('이 해에는 없는 날이에요'); return; }
+    // 한 번만인 날은 양력으로 바꿔 적는다
+    var e = lunar && !once ? { name: name, m: +$('lM').value, d: +$('lD').value, lunar: true, once: false } : { name: name, m: u.m, d: u.d, lunar: false, once: once, y: once ? u.y : 0 };
+    $('dGo').disabled = true; $('dGo').textContent = '저장 중';
+    call('apiDayAdd', [e], function (v) { $('dName').value = ''; $('dName').blur(); lunar = once = false; if (t) { sel = t; view = ymdw(t).y * 12 + ymdw(t).m - 1; } gotDays(v); toast('기념일을 적었어요'); }, function () { $('dGo').disabled = false; $('dGo').textContent = '저장'; });
+  };
+
+  /* ---- 날씨: 위치는 동네 정도(소수 둘째 자리)로 줄여 폰에만 두고, 날씨 서비스에만 보낸다 ---- */
+  var WX = stored('ledger-wx') || {};
+  function sky() { var c = WX.code; return c === 0 ? (WX.day ? ['☀️', '맑음'] : ['🌙', '맑음']) : c < 3 ? [WX.day ? '🌤️' : '🌙', '구름 조금'] : c === 3 ? ['☁️', '흐림'] : c < 50 ? ['🌫️', '안개'] : c > 94 ? ['⛈️', '천둥번개'] : (c > 70 && c < 78) || c === 85 || c === 86 ? ['🌨️', '눈'] : ['🌧️', '비']; }
+  function showWx() {
+    var ok = WX.t && Date.now() - WX.t < 3 * 36e5, k = ok && sky();
+    $('wx').textContent = ok ? k[0] + ' ' + Math.round(WX.temp) + '°' : '🌤️ 날씨'; $('wx').setAttribute('aria-label', ok ? '지금 ' + k[1] + ' ' + Math.round(WX.temp) + '도. 누르면 지금 위치로 바꿔요' : '날씨 보기');
+  }
+  function weather(tap) {
+    if (WX.lat === undefined || (!tap && Date.now() - (WX.t || 0) < 18e5)) return;
+    fetch('https://api.open-meteo.com/v1/forecast?latitude=' + WX.lat + '&longitude=' + WX.lon + '&current=temperature_2m,weather_code,is_day&timezone=auto', { credentials: 'omit' })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (v) { var c = v.current; if (typeof c.temperature_2m !== 'number') throw 0; WX.temp = c.temperature_2m; WX.code = c.weather_code; WX.day = c.is_day; WX.t = Date.now(); store('ledger-wx', WX); showWx(); if (tap) toast('지금 ' + sky()[1] + ', ' + Math.round(WX.temp) + '도예요'); })
+      .catch(function () { if (tap) toast('날씨를 불러오지 못했어요'); }).then(function () { $('wx').disabled = false; });
+  }
+  $('wx').onclick = function () {
+    if (!navigator.geolocation) { toast('이 폰에서는 위치를 쓸 수 없어요'); return; }
+    $('wx').disabled = true;
+    navigator.geolocation.getCurrentPosition(function (p) { WX.lat = Math.round(p.coords.latitude * 100) / 100; WX.lon = Math.round(p.coords.longitude * 100) / 100; weather(true); },
+      function (e) { $('wx').disabled = false; toast(e.code === 1 ? '위치를 허용해야 날씨가 나와요' : '지금 위치를 찾지 못했어요'); }, { timeout: 10000, maximumAge: 600000 });
+  };
+  showWx(); drawDay();
+
   // 앱으로 돌아올 때마다, 그리고 켜 둔 동안 1분마다 새로 불러온다
   function again(ms) { if (KEY && !document.hidden && !$('lock').offsetParent && !cur && !$('go').disabled && Date.now() - got > ms) load(); }
   document.addEventListener('visibilitychange', function () { again(3000); });
   window.addEventListener('pageshow', function () { again(3000); });
   setInterval(function () { again(60000); }, 10000);
+  var kd = stored('ledger-days'); if (kd && KEY && kd.k === KEY && Array.isArray(kd.v)) ANN = kd.v;
   var before = KEY && last(); if (before) { before.talk = null; draw(before); }
   if (KEY) load(); else lock();
 </script>
