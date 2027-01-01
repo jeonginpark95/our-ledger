@@ -45,6 +45,11 @@
   .mon button:disabled { opacity:.3; }
   .hero button:focus-visible { outline-color:#fff; outline-offset:-4px; }
 
+  .who { display:flex; align-items:center; white-space:nowrap; margin:-8px -12px -8px 0; }
+  .who button { display:grid; place-items:center; width:44px; }
+  .who button.spin svg { animation:turn .8s linear infinite; }
+  @keyframes turn { to { transform:rotate(360deg); } }
+
   .lockbox { padding:26px 22px; background:var(--card); border-radius:26px; box-shadow:var(--shadow); }
   .lockbox b { font-size:20px; } .lockbox p { margin:6px 0 16px; color:var(--mute); }
   .lockbox input { width:100%; height:50px; margin-bottom:10px; padding:0 14px; border:2px solid var(--line); border-radius:16px; background:var(--field); color:var(--ink); font:inherit; }
@@ -123,7 +128,7 @@
     <input id="lk" type="password" autocomplete="off" aria-label="비밀 링크"><button id="lgo" class="go">열기</button>
   </section>
   <section class="hero">
-    <div class="line"><div class="mon"><button id="prev" aria-label="지난달 보기" disabled>‹</button><span id="sTitle">이번 달 쓴 돈</span><button id="next" aria-label="다음 달 보기" disabled>›</button></div><span id="me"></span></div>
+    <div class="line"><div class="mon"><button id="prev" aria-label="지난달 보기" disabled>‹</button><span id="sTitle">이번 달 쓴 돈</span><button id="next" aria-label="다음 달 보기" disabled>›</button></div><span class="who"><span id="me"></span><button id="ref" aria-label="새로고침"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button></span></div>
     <div id="sum" class="big">불러오는 중</div>
     <div id="bar" class="bar" hidden><i></i></div>
     <div id="left" class="left" hidden></div>
@@ -265,17 +270,27 @@
   $('learn').onclick = function () { var e = cur; $('learn').disabled = true; call('apiLearn', [cur.content, cur.category], function () { if (cur === e) { learned = true; drawEdit(); } }, function () { if (cur === e) $('learn').disabled = learned; }); };
   /* ---- 시작 ---- */
   function lock() { document.body.classList.add('locked'); $('lock').hidden = false; }
-  function load() { call('apiState', S && S.ym !== S.now ? [S.ym] : [], function (s) { kept(KEY); if (!cur) draw(s); talk(); }, function (good) { if (!good && !S) $('sum').textContent = '불러오지 못했어요'; }); }
+  var busy = false, got = 0;
+  function load(tap) {
+    if (busy) return; busy = true; $('ref').classList.add('spin');
+    var at = S && S.ym;
+    call('apiState', S && S.ym !== S.now ? [S.ym] : [], function (s) {
+      kept(KEY); got = Date.now();
+      // 불러오는 사이에 적거나 고치거나 달을 옮겼으면 옛 내용으로 덮지 않는다
+      if (!cur && !$('go').disabled && (S && S.ym) === at) draw(s);
+      if (tap) toast('최신 내역이에요'); talk();
+    }, function (good) { busy = false; got = Date.now(); $('ref').classList.remove('spin'); if (!good && !S) $('sum').textContent = '불러오지 못했어요'; });
+  }
+  $('ref').onclick = function () { if (KEY) load(true); };
   $('lgo').onclick = function () {
     var k = pick($('lk').value.trim()); if (!k) { $('lk').value = ''; $('lk').focus(); return; }
     KEY = k; $('lk').value = ''; history.replaceState(null, '', '#k=' + k); document.body.classList.remove('locked'); $('lock').hidden = true; load();
   };
-  // 한참 뒤에 다시 열면 배우자가 적은 것까지 새로 불러온다
-  var away = 0;
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { away = Date.now(); return; }
-    if (KEY && away && Date.now() - away > 30000 && !cur && !$('go').disabled) load();
-  });
+  // 앱으로 돌아올 때마다, 그리고 켜 둔 동안 1분마다 새로 불러온다
+  function again(ms) { if (KEY && !document.hidden && !$('lock').offsetParent && !cur && !$('go').disabled && Date.now() - got > ms) load(); }
+  document.addEventListener('visibilitychange', function () { again(3000); });
+  window.addEventListener('pageshow', function () { again(3000); });
+  setInterval(function () { again(60000); }, 10000);
   if (KEY) load(); else lock();
 </script>
 </body>
