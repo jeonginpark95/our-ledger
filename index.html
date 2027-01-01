@@ -109,7 +109,7 @@
   li button { display:flex; align-items:center; gap:13px; width:100%; padding:11px 16px; text-align:left; }
   li { display:flex; align-items:center; } li.mine > button { padding-right:60px; } li.yours > button:first-child { flex:1; min-width:0; padding-right:4px; }
   li button { touch-action:manipulation; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
-  li .ht { flex:none; justify-content:center; width:48px; height:48px; margin-right:8px; padding:0; border-radius:50%; font-size:20px; line-height:1; } li .ht.off { opacity:.55; } li .ht.pop { animation:pop .35s ease-out; }
+  li .ht { flex:none; justify-content:center; width:48px; height:48px; margin-right:8px; padding:0; border-radius:50%; font-size:20px; line-height:1; } li .ht.off { color:var(--main); font-size:28px; font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif; } li .ht.pop { animation:pop .35s ease-out; }
   @keyframes pop { 40% { transform:scale(1.5); } }
   .pick { position:fixed; z-index:9; display:flex; gap:2px; padding:4px 6px; border-radius:28px; background:var(--card); box-shadow:0 6px 24px rgba(40,10,25,.3); } .pick button { width:48px; height:48px; border-radius:50%; font-size:25px; line-height:1; } .pick button[aria-pressed=true] { background:var(--soft); }
   li button:active { background:var(--field); }
@@ -267,7 +267,7 @@
   /* ---- 반응: 하트 한 번, 두 번 두드리기, 길게 누르면 고르기 ---- */
   var FACES = [['❤️', '하트'], ['😂', '웃음'], ['👍', '좋아요'], ['😮', '놀람']], reN = 0, tap = null;
   function mark(r) { return (r.re || [])[S.names.indexOf(S.me)] || ''; }
-  function face(h, r) { var m = mark(r); h.textContent = m || '🤍'; h.classList.toggle('off', !m); h.setAttribute('aria-pressed', !!m); h.setAttribute('aria-label', r.content + '에 ' + (m ? '남긴 반응 지우기' : '하트 남기기')); }
+  function face(h, r) { var m = mark(r); h.textContent = m || '♡'; h.classList.toggle('off', !m); h.setAttribute('aria-pressed', !!m); h.setAttribute('aria-label', r.content + '에 ' + (m ? '남긴 반응 지우기' : '하트 남기기')); }
   function react(h, r, v) {
     var old = r.re || ['', ''], now = old.slice(), n = ++reN; now[S.names.indexOf(S.me)] = v; r.re = now; face(h, r); if (v) { h.classList.remove('pop'); void h.offsetWidth; h.classList.add('pop'); }
     S = Object.assign({}, S);   // 이미 받아 오던 옛 내용이 방금 누른 반응을 덮지 않게 한다
@@ -604,7 +604,7 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('jbox').hidden) shutJar(); });
 
   // 폰이 옛 화면을 10분쯤 붙잡고 있을 수 있어, 새 화면이 올라왔는지 직접 물어보고 바꾼다
-  var VER = '19987278fce8', verAt = 0;
+  var VER = '387a0a0985c3', verAt = 0;
   function reopen() { location.reload(); }
   function renew(ms) {
     if (Date.now() - verAt < ms) return; verAt = Date.now();
