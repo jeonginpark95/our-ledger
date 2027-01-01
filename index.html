@@ -76,6 +76,11 @@
   .aw { display:flex; align-items:center; gap:14px; margin-bottom:8px; padding:11px 16px; border-radius:18px; background:var(--field); } .aw .ae { font-size:26px; line-height:1; } .aw b, .aw .mid span { display:block; } .aw b { font-size:14px; color:var(--main); } .aw .mid span { font-weight:600; }
   .csum { margin-top:10px; padding:10px 14px; border-radius:16px; background:var(--soft); font-size:15px; font-weight:600; text-align:center; } .cday { font-size:15px; font-weight:600; margin-bottom:4px; }
 
+  .meal { margin-top:10px; padding:12px; border-radius:20px; background:var(--card); box-shadow:var(--shadow); } .meal > div:first-child { display:flex; gap:8px; }
+  .meal button { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; height:50px; border-radius:16px; background:var(--field); font-weight:600; } .meal button[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--main); } .meal .full { background:var(--soft); }
+  .meal svg { width:28px; height:28px; overflow:visible; } .meal path { fill:none; stroke:var(--mute); stroke-width:1.3; stroke-linejoin:round; opacity:.55; } .meal path.on { fill:#e0315f; stroke:#e0315f; opacity:1; } .meal .full svg { animation:pop .45s ease-out; }
+  #mText { margin:9px 4px 0; font-size:14px; color:var(--mute); text-align:center; } .meal.both #mText { color:var(--main); font-weight:700; font-size:15px; }
+
   /* 날짜, 날씨, 기념일 */
   .strip { display:flex; justify-content:space-between; margin:-8px 6px 2px; font-size:15px; font-weight:600; color:var(--mute); }
   .strip button { display:flex; align-items:center; gap:6px; }
@@ -179,6 +184,7 @@
   <div id="msg" class="msg" role="alert" hidden></div>
   <div id="talk" class="talk" hidden><span aria-hidden="true">💬</span><span id="talkText"></span></div>
   <button id="note" class="note" hidden></button>
+  <section id="meal" class="meal" aria-label="오늘 뭐 먹지" hidden><div id="mBtns"></div><div id="mText" role="status"></div></section>
   <button id="jar" class="note jar" aria-haspopup="dialog" hidden></button>
   <button id="award" class="note" aria-haspopup="dialog" hidden></button>
   <button id="bell" class="note" hidden></button>
@@ -328,7 +334,7 @@
     $('left').textContent = has ? (p > 1 ? '예산보다 ' + won(s.spend - s.budget) + ' 더 썼어요' : '예산이 ' + won(s.budget - s.spend) + ' 남았어요') : '';
     var box = $('tops'); box.textContent = ''; box.hidden = !s.top.length;
     s.top.forEach(function (t) { var c = el('div', 'top'); c.appendChild(el('span', 'e', look(t.name)[1])).setAttribute('aria-hidden', 'true'); c.appendChild(el('span', 'n', t.name)); c.appendChild(el('span', 'a', won(t.amount))); if (t.over) c.appendChild(el('span', 'o', won(t.over) + ' 넘음')); box.appendChild(c); });
-    drawList(s.recent); showTalk(); drawDay(); drawJar(); drawAward(); drawBell();
+    drawList(s.recent); showTalk(); drawDay(); drawJar(); drawAward(); drawBell(); drawMeal();
   }
   // 오늘의 한마디: 늦거나 실패해도 가계부는 그대로 쓴다. 이번 달을 볼 때만 보인다
   var line = '', lineDay = '';
@@ -701,8 +707,34 @@
     }).catch(function (e) { b.disabled = false; drawBell(); toast('알림을 켜지 못했어요 (' + (e && e.name || '오류') + ')'); });
   };
 
+  /* ---- 오늘 뭐 먹지: 둘이 같은 걸 고르면 반쪽 하트가 합쳐진다 ---- */
+  var FOOD = { '배달': '🍗', '집밥': '🍚' }, mealN = 0;
+  function dayKey() { var u = ymdw(today()); return u.y + '-' + two(u.m) + '-' + two(u.d); }
+  function mealNow() { var m = S && S.meal; return !m ? null : m.day === dayKey() ? m : { day: dayKey(), v: ['', ''], n: m.n }; }
+  function half(side, on) { var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', side ? 'M12 21C17 17 21.5 13 21.5 8.3 21.5 5.2 19.2 3 16.5 3 14.6 3 12.9 4 12 5.7Z' : 'M12 21C7 17 2.5 13 2.5 8.3 2.5 5.2 4.8 3 7.5 3 9.4 3 11.1 4 12 5.7Z'); p.setAttribute('class', on ? 'on' : ''); return p; }
+  function drawMeal() {
+    var box = $('meal'), m = mealNow(), me = S.names.indexOf(S.me), a, b; box.hidden = !m || S.ym !== S.now || me > 1; if (box.hidden) return;
+    a = m.v[me]; b = m.v[1 - me]; box.classList.toggle('both', !!a && a === b); $('mBtns').textContent = '';
+    Object.keys(FOOD).forEach(function (f) {
+      var t = el('button'), h = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); h.setAttribute('viewBox', '0 0 24 24'); h.setAttribute('aria-hidden', 'true');
+      [0, 1].forEach(function (i) { h.appendChild(half(i, m.v[i] === f)); }); t.appendChild(h); t.appendChild(el('span', '', FOOD[f] + ' ' + f));
+      t.setAttribute('aria-pressed', a === f); if (a === f && b === f) t.className = 'full'; t.onclick = function () { eat(a === f ? '' : f); }; $('mBtns').appendChild(t);
+    });
+    var who = S.names[1 - me] + ' 님';
+    $('mText').textContent = a && a === b ? (a === '배달' ? '오늘은 배달 먹는 날! 이번 달 ' + m.n + '번째예요 🍗' : '오늘은 오붓하게 집밥 먹는 날 🍚')
+      : a && b ? who + '은 ' + b + '이 좋대요. 한 명이 바꾸면 하트가 완성돼요' : b ? who + '은 오늘 ' + b + '이 땡긴대요. 나머지 반쪽을 채워 주세요'
+      : a ? '반쪽 하트를 보냈어요. ' + who + '을 기다리는 중이에요' : '오늘 뭐 먹을까요? 같은 걸 고르면 하트가 완성돼요';
+  }
+  function eat(v) {
+    var old = S.meal, m = mealNow(), me = S.names.indexOf(S.me), w = m.v.slice(), n = ++mealN; w[me] = v;
+    var had = m.v[0] === '배달' && m.v[1] === '배달', has = w[0] === '배달' && w[1] === '배달';
+    S = Object.assign({}, S, { meal: { day: m.day, v: w, n: m.n + (has ? 1 : 0) - (had ? 1 : 0) } }); drawMeal();
+    call('apiMeal', [v], function (x) { if (n !== mealN) return; S = Object.assign({}, S, { meal: x }); if (S.ym === S.now) keep(S); drawMeal(); },
+      function (good) { if (!good && n === mealN) { S = Object.assign({}, S, { meal: old }); drawMeal(); toast('전하지 못했어요. 다시 눌러 주세요'); } });
+  }
+
   // 폰이 옛 화면을 10분쯤 붙잡고 있을 수 있어, 새 화면이 올라왔는지 직접 물어보고 바꾼다
-  var VER = '28f8dd6190af', verAt = 0;
+  var VER = '78ec5e4cff9c', verAt = 0;
   function reopen() { location.reload(); }
   function renew(ms) {
     if (Date.now() - verAt < ms) return; verAt = Date.now();
