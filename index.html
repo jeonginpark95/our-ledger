@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우리 가계부</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; worker-src 'self'; img-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.open-meteo.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -72,6 +72,10 @@
   .jf { display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:15px; } .jf span { flex:none; width:92px; color:var(--mute); }
   .jf input { flex:1; min-width:0; height:48px; padding:0 14px; border:2px solid var(--line); border-radius:16px; background:var(--field); color:var(--ink); font:inherit; font-size:16px; outline:0; } .jf input:focus { border-color:var(--main); }
 
+  .atop { text-align:center; padding:6px 0 12px; } .atop span { display:block; } .atop span:first-child { font-size:44px; line-height:1.3; } .atop b { font-size:21px; }
+  .aw { display:flex; align-items:center; gap:14px; margin-bottom:8px; padding:11px 16px; border-radius:18px; background:var(--field); } .aw .ae { font-size:26px; line-height:1; } .aw b, .aw .mid span { display:block; } .aw b { font-size:14px; color:var(--main); } .aw .mid span { font-weight:600; }
+  .csum { margin-top:10px; padding:10px 14px; border-radius:16px; background:var(--soft); font-size:15px; font-weight:600; text-align:center; } .cday { font-size:15px; font-weight:600; margin-bottom:4px; }
+
   /* 날짜, 날씨, 기념일 */
   .strip { display:flex; justify-content:space-between; margin:-8px 6px 2px; font-size:15px; font-weight:600; color:var(--mute); }
   .strip button { display:flex; align-items:center; gap:6px; }
@@ -80,10 +84,10 @@
   .chead { display:flex; align-items:center; justify-content:space-between; font-size:19px; } .chead button { width:48px; font-size:28px; line-height:1; }
   .grid { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; }
   .grid .wk { font-size:13px; color:var(--mute); } .grid .wk:first-child, .grid .red { color:#d3264f; }
-  .grid button { position:relative; justify-self:center; width:44px; border-radius:50%; font-variant-numeric:tabular-nums; }
+  .grid button { position:relative; justify-self:center; width:46px; height:50px; padding:4px 0 0; display:flex; flex-direction:column; align-items:center; border-radius:16px; line-height:1.35; font-variant-numeric:tabular-nums; } .grid small { font-size:11px; line-height:1.3; letter-spacing:-.04em; color:var(--mute); } .grid .zero { font-size:14px; } .grid button[aria-pressed=true] small { color:#fff; }
   .grid .now { font-weight:800; box-shadow:inset 0 0 0 2px var(--line); }
   .grid button[aria-pressed=true] { background:#c92f5f; color:#fff; font-weight:700; }
-  .grid .dot::after { content:""; position:absolute; left:50%; bottom:5px; width:6px; height:6px; margin-left:-3px; border-radius:50%; background:var(--main); } .grid .dot[aria-pressed=true]::after { background:#fff; }
+  .grid .dot::after { content:""; position:absolute; right:6px; top:6px; width:6px; height:6px; border-radius:50%; background:var(--main); } .grid .dot[aria-pressed=true]::after { background:#fff; }
   @media (prefers-color-scheme: dark) { .grid .wk:first-child, .grid .red { color:#ff8fac; } .grid .red[aria-pressed=true] { color:#fff; } }
   .csel { margin:12px 0 4px; font-size:17px; font-weight:700; } .csel small { font-size:14px; font-weight:500; color:var(--mute); }
   .drow { display:flex; align-items:center; gap:10px; min-height:44px; } .drow .mid { text-align:left; } .drow .amt { font-size:14px; color:var(--mute); } .drow .dx { padding:0 12px; color:var(--warn); font-weight:600; font-size:15px; }
@@ -176,6 +180,8 @@
   <div id="talk" class="talk" hidden><span aria-hidden="true">💬</span><span id="talkText"></span></div>
   <button id="note" class="note" hidden></button>
   <button id="jar" class="note jar" aria-haspopup="dialog" hidden></button>
+  <button id="award" class="note" aria-haspopup="dialog" hidden></button>
+  <button id="bell" class="note" hidden></button>
   <section id="tops" class="tops" aria-label="많이 쓴 분류" hidden></section>
   <section id="list" aria-label="최근 내역"></section>
 </main>
@@ -192,10 +198,15 @@
   <button id="jGo" class="learn">목표 저장</button>
   <div class="acts"><button id="jDel" class="del">목표 지우기</button><button id="jShut" class="ok">닫기</button></div>
 </section>
+<section id="abox" class="sheet" role="dialog" aria-modal="true" aria-label="한 달 상장" tabindex="-1" hidden>
+  <div class="atop"><span aria-hidden="true">🏆</span><b id="aTitle"></b><span class="meta">한 달 동안 수고하셨어요</span></div>
+  <div id="aList"></div>
+  <div class="acts"><button id="aShut" class="ok">닫기</button></div>
+</section>
 <section id="cal" class="sheet" role="dialog" aria-modal="true" aria-label="기념일 달력" tabindex="-1" hidden>
   <div class="chead"><button id="cPrev" aria-label="앞 달">‹</button><b id="cTitle"></b><button id="cNextM" aria-label="뒤 달">›</button></div>
   <div id="cGrid" class="grid"></div>
-  <div id="cSel" class="csel"></div><div id="cList"></div>
+  <div id="cSum" class="csum" hidden></div><div id="cSel" class="csel"></div><div id="cDay" class="cday" hidden></div><div id="cList"></div>
   <div class="dadd"><input id="dName" maxlength="20" autocomplete="off" enterkeyhint="done" placeholder="무슨 날인가요?" aria-label="기념일 이름"><button id="dGo" class="go">저장</button></div>
   <div class="two"><div id="dKind" class="chips"></div><div id="dRep" class="chips"></div></div>
   <div id="lBox" class="lun" hidden>음력 <select id="lM" aria-label="음력 월"></select><select id="lD" aria-label="음력 일"></select><span id="lHint"></span></div>
@@ -317,7 +328,7 @@
     $('left').textContent = has ? (p > 1 ? '예산보다 ' + won(s.spend - s.budget) + ' 더 썼어요' : '예산이 ' + won(s.budget - s.spend) + ' 남았어요') : '';
     var box = $('tops'); box.textContent = ''; box.hidden = !s.top.length;
     s.top.forEach(function (t) { var c = el('div', 'top'); c.appendChild(el('span', 'e', look(t.name)[1])).setAttribute('aria-hidden', 'true'); c.appendChild(el('span', 'n', t.name)); c.appendChild(el('span', 'a', won(t.amount))); if (t.over) c.appendChild(el('span', 'o', won(t.over) + ' 넘음')); box.appendChild(c); });
-    drawList(s.recent); showTalk(); drawDay(); drawJar();
+    drawList(s.recent); showTalk(); drawDay(); drawJar(); drawAward(); drawBell();
   }
   // 오늘의 한마디: 늦거나 실패해도 가계부는 그대로 쓴다. 이번 달을 볼 때만 보인다
   var line = '', lineDay = '';
@@ -374,7 +385,7 @@
   function last() { try { var o = JSON.parse(localStorage.getItem('ledger-last')), d = new Date(); if (!o || o.k !== KEY || !o.m) return null; MON = o.m; return MON[d.getFullYear() * 100 + d.getMonth() + 1] || null; } catch (e) { return null; } }
   function arrows() { $('prev').disabled = !S.prev; $('next').disabled = !S.next; }
   function arrive(s) {
-    if (s.ym !== S.ym) keep(s);
+    if (s.ym !== S.ym) { keep(s); drawAward(); }
     if (goal !== s.ym) return;
     goal = 0; if (cur) arrows(); else { draw(s); ahead(); }
   }
@@ -392,7 +403,7 @@
     goal = ym; $('prev').disabled = $('next').disabled = true; $('ref').classList.add('spin');
     call('apiState', [ym], arrive, function (good) { if (!busy) $('ref').classList.remove('spin'); if (!good && goal === ym) { goal = 0; arrows(); } });
   }
-  function lock() { clearTimeout(tap && tap.t); tap = null; $('pick').hidden = true; MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); localStorage.removeItem('ledger-days'); } catch (e) {} ANN = []; dayGot = 0; dayVer++; if (!$('cal').hidden) shutCal(); if (!$('jbox').hidden) shutJar(); document.body.classList.add('locked'); $('lock').hidden = false; }
+  function lock() { clearTimeout(tap && tap.t); tap = null; $('pick').hidden = true; MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); localStorage.removeItem('ledger-days'); } catch (e) {} ANN = []; dayGot = 0; dayVer++; if (!$('cal').hidden) shutCal(); if (!$('jbox').hidden) shutJar(); if (!$('abox').hidden) shutAward(); document.body.classList.add('locked'); $('lock').hidden = false; }
   var busy = false, got = 0;
   // 지난번에 본 뒤로 상대가 내 내역에 남긴 반응을 알려 준다
   function newRe(a, b) {
@@ -508,7 +519,7 @@
     soon.sort(function (p, q) { return p.t - q.t; }).forEach(function (e) { up.appendChild(rowOf(e, now, false)); }); $('cUp').hidden = !soon.length;
     chips($('dKind'), ['양력', '음력'], lunar ? '음력' : '양력', function (x) { lunar = x === '음력'; if (lunar && l) { $('lM').value = l.m; $('lD').value = l.d; } drawCal(); });
     chips($('dRep'), ['매년', '한 번만'], once ? '한 번만' : '매년', function (x) { once = x === '한 번만'; drawCal(); });
-    $('lBox').hidden = !lunar; hint();
+    $('lBox').hidden = !lunar; hint(); drawSpend();
   }
   function rowOf(e, base, del) {
     var d = el('div', 'drow'), b = el(del ? 'span' : 'button', 'mid'), k = (e.t - base) / DAY;
@@ -526,7 +537,7 @@
   function hint() { var t = lunar && lunarPick(); $('lHint').textContent = t ? ymdw(sel).y + '년에는 양력 ' + mdw(t) + '이에요' : lunar ? '이 해에는 없는 날이에요' : ''; }
   [['lM', 12, '월'], ['lD', 30, '일']].forEach(function (x) { for (var i = 1; i <= x[1]; i++) { var o = el('option', '', i + x[2]); o.value = i; $(x[0]).appendChild(o); } $(x[0]).onchange = hint; });
   $('date').onclick = $('note').onclick = openCal; $('cShut').onclick = shutCal;
-  $('back').onclick = function () { if (!$('cal').hidden) shutCal(); else if (!$('jbox').hidden) shutJar(); else shut(); };
+  $('back').onclick = function () { if (!$('cal').hidden) shutCal(); else if (!$('jbox').hidden) shutJar(); else if (!$('abox').hidden) shutAward(); else shut(); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('cal').hidden) shutCal(); });
   $('cPrev').onclick = function () { if (view > 2026 * 12) { view--; drawCal(); } }; $('cNextM').onclick = function () { if (view < 2046 * 12 + 11) { view++; drawCal(); } };
   $('dName').onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('dGo').click(); } };
@@ -603,8 +614,95 @@
   };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('jbox').hidden) shutJar(); });
 
+  /* ---- 무지출 도장과 한 달 상장 ---- */
+  function two(n) { return ('0' + n).slice(-2); }
+  function isOut(c) { return c === '미분류' || (S.out || []).indexOf(c) >= 0; }
+  function monthOf(ym) { return S && S.out ? (S.ym === ym ? S : MON[ym]) : null; }
+  function daySum(s) { var o = {}; s.recent.forEach(function (r) { if (isOut(r.category)) { var d = o[r.date] = o[r.date] || { n: 0, sum: 0 }; d.n++; d.sum += r.amount || 0; } }); return o; }
+  // 가계부를 쓰기 시작한 날부터 어제까지, 한 건도 안 쓴 날
+  function zeroDays(ym, sum) {
+    var y = Math.floor(ym / 100), m = ym % 100, n = new Date(Date.UTC(y, m, 0)).getUTCDate(), u = ymdw(today()), now = u.y + '-' + two(u.m) + '-' + two(u.d), o = {};
+    for (var i = 1; i <= n; i++) { var d = y + '-' + two(m) + '-' + two(i); if (S.since && d >= S.since && d < now && !sum[d]) o[d] = true; }
+    return o;
+  }
+  function short(n) { return Math.abs(n) >= 1e4 ? String(Math.round(n / (Math.abs(n) < 1e5 ? 1e3 : 1e4)) / (Math.abs(n) < 1e5 ? 10 : 1)) + '만' : num(n); }
+  function drawSpend() {
+    var y = Math.floor(view / 12), m = view % 12 + 1, ym = y * 100 + m, s = monthOf(ym), box = $('cSum'), day = $('cDay'), q = $('cGrid').querySelectorAll('button'); box.hidden = day.hidden = true;
+    if (!S || !S.out || !S.since || ym > S.now || ym < Number(S.since.slice(0, 7).replace('-', ''))) return;
+    if (!s) {
+      if (Date.now() - (asked[ym] || 0) > 30000) { asked[ym] = Date.now(); call('apiState', [ym], function (v) { keep(v); if (!$('cal').hidden) drawCal(); }, null, true); }
+      return;
+    }
+    var sum = daySum(s), zero = zeroDays(ym, sum), n = Object.keys(zero).length;
+    q.forEach(function (b, i) {
+      var d = y + '-' + two(m) + '-' + two(i + 1), t = sum[d] ? short(sum[d].sum) : zero[d] ? '🌱' : ''; if (!t) return;
+      b.appendChild(el('small', zero[d] ? 'zero' : '', t)); b.setAttribute('aria-label', b.getAttribute('aria-label') + ', ' + (zero[d] ? '무지출' : won(sum[d].sum) + ' 씀'));
+    });
+    box.hidden = false; box.textContent = '🌱 무지출 ' + n + '일 · 쓴 돈 ' + won(s.spend);
+    var u = ymdw(sel), k = u.y + '-' + two(u.m) + '-' + two(u.d); if (u.y !== y || u.m !== m) return;
+    day.hidden = !sum[k] && !zero[k]; day.textContent = sum[k] ? '💳 이날 쓴 돈 ' + won(sum[k].sum) + ' · ' + sum[k].n + '건' : zero[k] ? '🌱 하루 종일 안 쓴 날이에요' : '';
+  }
+
+  var FIXED = /주거|관리비|월세|통신|보험|세금|구독/, QUIET = /의료|건강|병원|경조/;   // 상장에서 다루지 않는 분류
+  function awards(s) {
+    var rows = s.recent.filter(function (r) { return isOut(r.category) && r.amount > 0; }), by = {}, got = [0, 0], o = []; if (rows.length < 3) return o;
+    var fun = rows.filter(function (r) { return !FIXED.test(r.category) && !QUIET.test(r.category); });
+    fun.forEach(function (r) { var k = by[r.content] = by[r.content] || { name: r.content, n: 0, sum: 0 }; k.n++; k.sum += r.amount; });
+    var top = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n - a.n || b.sum - a.sum; })[0], big = fun.slice().sort(function (a, b) { return b.amount - a.amount; })[0];
+    var zero = Object.keys(zeroDays(s.ym, daySum(s))).length;
+    s.recent.forEach(function (r) { var i = s.names.indexOf(r.who); if (i >= 0 && i < 2 && (r.re || [])[1 - i]) got[i]++; });
+    if (top && top.n > 1) o.push(['🏅', '단골상', top.name + ' · ' + top.n + '번']);
+    if (zero) o.push(['🌱', '무지출상', '하루도 안 쓴 날이 ' + zero + '일']);
+    if (s.budget > 0 && s.spend <= s.budget) o.push(['🐿️', '알뜰상', '예산에서 ' + won(s.budget - s.spend) + '을 남겼어요']);
+    if (big) o.push(['💎', '큰맘상', big.content + ' · ' + won(big.amount)]);
+    if (got[0] || got[1]) o.push(['💌', '인기상', got[0] === got[1] ? '두 분이 반응을 ' + got[0] + '개씩 받았어요' : s.names[got[0] > got[1] ? 0 : 1] + ' 님 · 반응 ' + Math.max(got[0], got[1]) + '개']);
+    o.push(['✍️', '꼼꼼상', '둘이서 ' + rows.length + '번 적었어요']);
+    return o;
+  }
+  // 지난달을 볼 때는 늘, 이번 달은 첫 일주일 동안 지난달 상장을 보여 준다
+  function awardOf() { if (!S || !S.out) return null; var s = S.ym < S.now ? S : ymdw(today()).d <= 7 && S.prev ? monthOf(S.prev) : null; return s && awards(s).length ? s : null; }
+  function drawAward() { var s = awardOf(); $('award').hidden = !s; if (s) $('award').textContent = '🏆 ' + s.month + '월 상장' + (S.ym < S.now ? ' 보기' : '이 나왔어요'); }
+  function openAward() {
+    var s = awardOf(), box = $('aList'); if (!s) return; from = document.activeElement; box.textContent = ''; $('aTitle').textContent = Math.floor(s.ym / 100) + '년 ' + s.month + '월 상장';
+    awards(s).forEach(function (a) { var d = el('div', 'aw'); d.appendChild(el('span', 'ae', a[0])).setAttribute('aria-hidden', 'true'); var m = el('span', 'mid'); m.appendChild(el('b', '', a[1])); m.appendChild(el('span', '', a[2])); d.appendChild(m); box.appendChild(d); });
+    $('abox').hidden = $('back').hidden = false; document.body.classList.add('lock'); $('abox').scrollTop = 0; $('abox').focus();
+  }
+  function shutAward() { $('abox').hidden = $('back').hidden = true; document.body.classList.remove('lock'); if (from && from.isConnected) from.focus({ preventScroll: true }); }
+  $('award').onclick = openAward; $('aShut').onclick = shutAward;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('abox').hidden) shutAward(); });
+
+  /* ---- 하트 알림: 홈 화면에 추가한 앱에서만 된다 ---- */
+  var bellDone = false;
+  function homeApp() { return navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; }
+  function canPush() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function pubBytes(t) { var b = atob(t.replace(/-/g, '+').replace(/_/g, '/')), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
+  function drawBell() {
+    var b = $('bell'); b.hidden = true; if (!S || !S.push || S.ym !== S.now || !homeApp()) return;
+    if (!canPush()) { b.hidden = false; b.disabled = true; b.textContent = '🔔 알림을 쓰려면 홈 화면에 다시 추가해 주세요'; return; }
+    if (Notification.permission === 'denied') return;
+    if (Notification.permission === 'default' || !stored('ledger-push')) { b.hidden = false; b.disabled = false; b.textContent = '🔔 하트 알림 받기'; return; }
+    // 폰이 알림 주소를 바꿨으면 조용히 다시 등록한다
+    if (bellDone) return; bellDone = true;
+    navigator.serviceWorker.register('sw.js').then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) {
+      if (!s) { localStorage.removeItem('ledger-push'); drawBell(); return; }
+      if (stored('ledger-push') !== s.endpoint) call('apiPush', [s.toJSON(), true], function () { store('ledger-push', s.endpoint); }, null, true);
+    }).catch(function () {});
+  }
+  $('bell').onclick = function () {
+    var b = this; if (b.disabled) return; b.disabled = true;
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') { toast(p === 'denied' ? '아이폰 설정 > 알림 > 우리 가계부에서 허용해 주세요' : '허용을 눌러야 알림이 와요'); b.disabled = false; drawBell(); return; }
+      b.textContent = '🔔 연결하는 중';
+      return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; })
+        .then(function (r) { return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: pubBytes(S.push) }); })
+        .then(function (s) {
+          call('apiPush', [s.toJSON()], function (v) { bellDone = true; store('ledger-push', s.endpoint); toast(v.sent ? '연결했어요. 곧 시험 알림이 와요 🔔' : '연결은 됐는데 시험 알림을 못 보냈어요'); }, function () { b.disabled = false; drawBell(); });
+        });
+    }).catch(function (e) { b.disabled = false; drawBell(); toast('알림을 켜지 못했어요 (' + (e && e.name || '오류') + ')'); });
+  };
+
   // 폰이 옛 화면을 10분쯤 붙잡고 있을 수 있어, 새 화면이 올라왔는지 직접 물어보고 바꾼다
-  var VER = '387a0a0985c3', verAt = 0;
+  var VER = '28f8dd6190af', verAt = 0;
   function reopen() { location.reload(); }
   function renew(ms) {
     if (Date.now() - verAt < ms) return; verAt = Date.now();
