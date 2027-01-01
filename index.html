@@ -76,6 +76,10 @@
   .aw { display:flex; align-items:center; gap:14px; margin-bottom:8px; padding:11px 16px; border-radius:18px; background:var(--field); } .aw .ae { font-size:26px; line-height:1; } .aw b, .aw .mid span { display:block; } .aw b { font-size:14px; color:var(--main); } .aw .mid span { font-weight:600; }
   .csum { margin-top:10px; padding:10px 14px; border-radius:16px; background:var(--soft); font-size:15px; font-weight:600; text-align:center; } .cday { font-size:15px; font-weight:600; margin-bottom:4px; }
 
+  .tools { display:flex; gap:8px; margin-top:10px; } .tools button { flex:1; height:46px; border-radius:17px; background:var(--card); box-shadow:var(--shadow); font-size:15px; font-weight:600; white-space:nowrap; }
+  .bf { display:flex; align-items:center; gap:12px; padding:7px 0; } .bf input { flex:none; width:132px; height:46px; padding:0 12px; border:2px solid var(--line); border-radius:15px; background:var(--field); color:var(--ink); font:inherit; font-size:16px; text-align:right; outline:0; } .bf input:focus { border-color:var(--main); }
+  .fsum { margin-bottom:6px; font-size:14px; color:var(--mute); } .jf select { flex:1; height:48px; padding:0 12px; border:2px solid var(--line); border-radius:16px; background:var(--field); color:var(--ink); font:inherit; font-size:16px; }
+
   .meal { margin-top:10px; padding:12px; border-radius:20px; background:var(--card); box-shadow:var(--shadow); } .meal > div:first-child { display:flex; gap:8px; }
   .meal button { flex:1; display:flex; align-items:center; justify-content:center; gap:8px; height:50px; border-radius:16px; background:var(--field); font-weight:600; } .meal button[aria-pressed=true] { box-shadow:inset 0 0 0 2px var(--main); } .meal .full { background:var(--soft); }
   .meal svg { width:28px; height:28px; overflow:visible; } .meal path { fill:none; stroke:var(--mute); stroke-width:1.3; stroke-linejoin:round; opacity:.55; } .meal path.on { fill:#e0315f; stroke:#e0315f; opacity:1; } .meal .full svg { animation:pop .45s ease-out; }
@@ -181,7 +185,9 @@
     <textarea id="text" rows="1" placeholder="사용처와 금액을 입력해 주세요" aria-label="쓴 돈 적기" enterkeyhint="done"></textarea>
     <button id="go" class="go">저장</button>
   </section>
+  <div id="tools" class="tools" hidden><button id="tSay">🎤 말로 적기</button><button id="tBud" aria-haspopup="dialog">🎯 예산</button><button id="tFix" aria-haspopup="dialog">🔁 고정 지출</button></div>
   <div id="msg" class="msg" role="alert" hidden></div>
+  <button id="bNote" class="note" aria-haspopup="dialog" hidden></button>
   <div id="talk" class="talk" hidden><span aria-hidden="true">💬</span><span id="talkText"></span></div>
   <button id="note" class="note" hidden></button>
   <section id="meal" class="meal" aria-label="오늘 뭐 먹지" hidden><div id="mBtns"></div><div id="mText" role="status"></div></section>
@@ -208,6 +214,23 @@
   <div class="atop"><span aria-hidden="true">🏆</span><b id="aTitle"></b><span class="meta">한 달 동안 수고하셨어요</span></div>
   <div id="aList"></div>
   <div class="acts"><button id="aShut" class="ok">닫기</button></div>
+</section>
+<section id="bbox" class="sheet" role="dialog" aria-modal="true" aria-label="분류별 예산" tabindex="-1" hidden>
+  <div class="csel">🎯 분류별 한 달 예산</div><div id="bSum" class="meta"></div>
+  <div id="bList"></div>
+  <div class="acts"><button id="bShut">닫기</button><button id="bGo" class="ok">저장</button></div>
+</section>
+<section id="fbox" class="sheet" role="dialog" aria-modal="true" aria-label="고정 지출" tabindex="-1" hidden>
+  <div class="csel">🔁 고정 지출</div><div id="fSum" class="fsum"></div>
+  <div id="fList"></div>
+  <div class="label">새로 넣기</div>
+  <label class="jf"><span>이름</span><input id="fName" maxlength="20" autocomplete="off" placeholder="아파트 관리비"></label>
+  <label class="jf"><span>금액</span><input id="fAmt" inputmode="numeric" autocomplete="off" placeholder="215,000"></label>
+  <label class="jf"><span>매달 며칠</span><select id="fDay"></select></label>
+  <div class="label">분류</div><div id="fCats" class="chips"></div>
+  <div class="label">누가 내나요</div><div id="fWho" class="chips"></div>
+  <button id="fGo" class="learn">고정 지출 넣기</button>
+  <div class="acts"><button id="fShut" class="ok">닫기</button></div>
 </section>
 <section id="cal" class="sheet" role="dialog" aria-modal="true" aria-label="기념일 달력" tabindex="-1" hidden>
   <div class="chead"><button id="cPrev" aria-label="앞 달">‹</button><b id="cTitle"></b><button id="cNextM" aria-label="뒤 달">›</button></div>
@@ -247,7 +270,7 @@
   function say(t) { $('msg').textContent = t || ''; $('msg').hidden = !t; }
   function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(timer); timer = setTimeout(function () { $('toast').classList.remove('on'); }, 2600); }
   function call(name, args, ok, done, quiet) {
-    var bad = function (t) { if (quiet) return; say(t); if (cur || !$('cal').hidden || !$('jbox').hidden) toast(t); if (done) done(false); };
+    var bad = function (t) { if (quiet) return; say(t); if (!$('back').hidden) toast(t); if (done) done(false); };
     // 머리말을 따로 붙이지 않아야 구글이 바로 받아 준다
     fetch(API_URL, { method: 'POST', body: JSON.stringify({ k: KEY, fn: name, args: args }), credentials: 'omit' })
       .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
@@ -333,8 +356,8 @@
     $('bar').hidden = $('left').hidden = !has; $('bar').firstChild.style.width = Math.max(0, Math.min(100, p * 100)) + '%';
     $('left').textContent = has ? (p > 1 ? '예산보다 ' + won(s.spend - s.budget) + ' 더 썼어요' : '예산이 ' + won(s.budget - s.spend) + ' 남았어요') : '';
     var box = $('tops'); box.textContent = ''; box.hidden = !s.top.length;
-    s.top.forEach(function (t) { var c = el('div', 'top'); c.appendChild(el('span', 'e', look(t.name)[1])).setAttribute('aria-hidden', 'true'); c.appendChild(el('span', 'n', t.name)); c.appendChild(el('span', 'a', won(t.amount))); if (t.over) c.appendChild(el('span', 'o', won(t.over) + ' 넘음')); box.appendChild(c); });
-    drawList(s.recent); showTalk(); drawDay(); drawJar(); drawAward(); drawBell(); drawMeal();
+    s.top.forEach(function (t) { var c = el('div', 'top'); c.appendChild(el('span', 'e', look(t.name)[1])).setAttribute('aria-hidden', 'true'); c.appendChild(el('span', 'n', t.name)); c.appendChild(el('span', 'a', won(t.amount))); if (t.over) c.appendChild(el('span', 'o', won(t.over) + ' 넘음')); else if (s.plan && s.plan[t.name]) c.appendChild(el('span', 'n', '예산의 ' + Math.round(t.amount / s.plan[t.name] * 100) + '%')); box.appendChild(c); });
+    drawList(s.recent); showTalk(); drawDay(); drawJar(); drawAward(); drawBell(); drawMeal(); drawTools();
   }
   // 오늘의 한마디: 늦거나 실패해도 가계부는 그대로 쓴다. 이번 달을 볼 때만 보인다
   var line = '', lineDay = '';
@@ -409,7 +432,7 @@
     goal = ym; $('prev').disabled = $('next').disabled = true; $('ref').classList.add('spin');
     call('apiState', [ym], arrive, function (good) { if (!busy) $('ref').classList.remove('spin'); if (!good && goal === ym) { goal = 0; arrows(); } });
   }
-  function lock() { clearTimeout(tap && tap.t); tap = null; $('pick').hidden = true; MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); localStorage.removeItem('ledger-days'); } catch (e) {} ANN = []; dayGot = 0; dayVer++; if (!$('cal').hidden) shutCal(); if (!$('jbox').hidden) shutJar(); if (!$('abox').hidden) shutAward(); document.body.classList.add('locked'); $('lock').hidden = false; }
+  function lock() { clearTimeout(tap && tap.t); tap = null; $('pick').hidden = true; MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); localStorage.removeItem('ledger-days'); } catch (e) {} ANN = []; dayGot = 0; dayVer++; if (!$('cal').hidden) shutCal(); if (!$('jbox').hidden) shutJar(); if (!$('abox').hidden) shutAward(); popdown('bbox'); popdown('fbox'); fixL = null; document.body.classList.add('locked'); $('lock').hidden = false; }
   var busy = false, got = 0;
   // 지난번에 본 뒤로 상대가 내 내역에 남긴 반응을 알려 준다
   function newRe(a, b) {
@@ -425,7 +448,7 @@
       kept(KEY); got = Date.now();
       // 불러오는 사이에 적거나 고치거나 달을 옮겼으면 옛 내용으로 덮지 않는다
       if (!cur && !goal && !$('go').disabled && S === was) { draw(s); ahead(); var hi = newRe(was, s); }
-      if (hi) toast(hi); else if (tap) toast('최신 내역이에요'); talk(); loadDays(tap ? 0 : 3e5); weather();
+      if (hi) toast(hi); else if (s.auto) toast('고정 지출을 적었어요 · ' + s.auto[0] + (s.auto.length > 1 ? ' 외 ' + (s.auto.length - 1) + '개' : '')); else if (tap) toast('최신 내역이에요'); talk(); loadDays(tap ? 0 : 3e5); weather();
     }, function (good) { busy = false; got = Date.now(); $('ref').classList.remove('spin'); if (!good && !S) $('sum').textContent = '불러오지 못했어요'; if (good && at && S.ym !== at) load(); });
   }
   $('ref').onclick = function () { renew(3000); if (KEY) load(true); };
@@ -543,7 +566,7 @@
   function hint() { var t = lunar && lunarPick(); $('lHint').textContent = t ? ymdw(sel).y + '년에는 양력 ' + mdw(t) + '이에요' : lunar ? '이 해에는 없는 날이에요' : ''; }
   [['lM', 12, '월'], ['lD', 30, '일']].forEach(function (x) { for (var i = 1; i <= x[1]; i++) { var o = el('option', '', i + x[2]); o.value = i; $(x[0]).appendChild(o); } $(x[0]).onchange = hint; });
   $('date').onclick = $('note').onclick = openCal; $('cShut').onclick = shutCal;
-  $('back').onclick = function () { if (!$('cal').hidden) shutCal(); else if (!$('jbox').hidden) shutJar(); else if (!$('abox').hidden) shutAward(); else shut(); };
+  $('back').onclick = function () { if (!$('cal').hidden) shutCal(); else if (!$('jbox').hidden) shutJar(); else if (!$('abox').hidden) shutAward(); else if (!$('bbox').hidden) popdown('bbox'); else if (!$('fbox').hidden) popdown('fbox'); else shut(); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('cal').hidden) shutCal(); });
   $('cPrev').onclick = function () { if (view > 2026 * 12) { view--; drawCal(); } }; $('cNextM').onclick = function () { if (view < 2046 * 12 + 11) { view++; drawCal(); } };
   $('dName').onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('dGo').click(); } };
@@ -733,8 +756,80 @@
       function (good) { if (!good && n === mealN) { S = Object.assign({}, S, { meal: old }); drawMeal(); toast('전하지 못했어요. 다시 눌러 주세요'); } });
   }
 
+  /* ---- 분류별 예산 ---- */
+  function popup(i) { from = document.activeElement; $(i).hidden = $('back').hidden = false; document.body.classList.add('lock'); $(i).scrollTop = 0; $(i).focus(); }
+  function popdown(i) { if ($(i).hidden) return; $(i).hidden = $('back').hidden = true; document.body.classList.remove('lock'); if (from && from.isConnected) from.focus({ preventScroll: true }); }
+  function usedOf(c) { var t = S.top.filter(function (x) { return x.name === c; })[0]; return t ? t.amount : 0; }
+  function drawTools() {
+    var on = !!S.plan && S.ym === S.now, box = $('bNote'), a = []; $('tools').hidden = !on; box.textContent = ''; box.hidden = true; if (!on) return;
+    S.top.forEach(function (t) {
+      var b = S.plan[t.name] || 0, p = b ? t.amount / b : 0; if (!b || p < .8 || (p <= 1 && FIXED.test(t.name))) return;
+      a.push([p, p > 1 ? '⚠️ ' + t.name + ' 예산을 ' + won(t.amount - b) + ' 넘었어요' : '🎯 ' + t.name + ' 예산이 ' + won(b - t.amount) + ' 남았어요']);
+    });
+    a.sort(function (x, y) { return y[0] - x[0]; }); box.hidden = !a.length;
+    a.slice(0, 2).forEach(function (x, i) { box.appendChild(el('span', '', x[1] + (i && a.length > 2 ? ' 외 ' + (a.length - 2) + '개' : ''))); });
+  }
+  function budSum() { var n = 0; [].forEach.call($('bList').querySelectorAll('input'), function (i) { n += digits(i); }); $('bSum').textContent = n ? '모두 합치면 한 달에 ' + won(n) : '정하고 싶은 분류만 적으면 돼요'; }
+  function openBud() {
+    var box = $('bList'); if (!S.plan) return; box.textContent = '';
+    S.out.forEach(function (c) {
+      if (c === '미분류') return;
+      var b = S.plan[c] || 0, u = usedOf(c), r = el('label', 'bf'), m = el('span', 'mid'), i = el('input'); r.appendChild(icon(el('span', 'ico'), c));
+      m.appendChild(el('span', 'name', c)); m.appendChild(el('span', 'meta' + (b && u > b ? ' none' : ''), won(u) + ' 씀' + (b ? ' · ' + Math.round(u / b * 100) + '%' : '')));
+      i.inputMode = 'numeric'; i.autocomplete = 'off'; i.placeholder = '없음'; i.dataset.c = c; i.value = b ? num(b) : ''; i.setAttribute('aria-label', c + ' 한 달 예산');
+      i.oninput = function () { var n = digits(i); i.value = n ? num(n) : ''; budSum(); }; r.appendChild(m); r.appendChild(i); box.appendChild(r);
+    });
+    budSum(); popup('bbox');
+  }
+  $('tBud').onclick = $('bNote').onclick = openBud; $('bShut').onclick = function () { popdown('bbox'); };
+  $('bGo').onclick = function () {
+    var b = this, c = {}; if (b.disabled) return;
+    [].forEach.call($('bList').querySelectorAll('input'), function (i) { var n = digits(i); if (n !== (S.plan[i.dataset.c] || 0)) c[i.dataset.c] = n; });
+    if (!Object.keys(c).length) { popdown('bbox'); return; }
+    b.disabled = true; b.textContent = '저장 중';
+    call('apiBudget', [c], function (s) { popdown('bbox'); if (S.ym === s.ym) draw(s); else keep(s); toast('예산을 저장했어요 🎯'); }, function () { b.disabled = false; b.textContent = '저장'; });
+  };
+
+  /* ---- 고정 지출 ---- */
+  var fixL = null, fixCat = '', fixWho = '';
+  function fixNext(f) {
+    var u = ymdw(today()), now = u.y * 100 + u.m, m = f.last ? (f.last % 100 === 12 ? f.last + 89 : f.last + 1) : now; if (m < now) m = now;
+    var y = Math.floor(m / 100), o = m % 100; return Date.UTC(y, o - 1, Math.min(f.d, new Date(Date.UTC(y, o, 0)).getUTCDate()));
+  }
+  function drawFix() {
+    var box = $('fList'), n = 0; box.textContent = '';
+    (fixL || []).forEach(function (f) {
+      var r = el('div', 'drow'), m = el('span', 'mid'), x = el('button', 'dx', '삭제'); m.appendChild(el('span', 'name', look(f.cat)[1] + ' ' + f.name));
+      m.appendChild(el('span', 'meta' + (f.bad ? ' none' : ''), f.bad ? '분류나 이름이 바뀌었어요. 지우고 다시 넣어 주세요' : '매달 ' + f.d + '일 · ' + f.who + ' · 다음 ' + md(fixNext(f)))); r.appendChild(m); r.appendChild(el('span', 'amt', won(f.amt || 0))); r.appendChild(x); if (!f.bad && isOut(f.cat)) n += f.amt;
+      x.onclick = function () { if (x.textContent === '삭제') { x.textContent = '정말 삭제'; return; } x.disabled = true; call('apiFixDelete', [f], function (v) { fixL = v; drawFix(); toast('지웠어요. 이미 적힌 내역은 그대로 있어요'); }, function () { x.disabled = false; x.textContent = '삭제'; }); };
+      box.appendChild(r);
+    });
+    $('fSum').textContent = !fixL ? '불러오는 중' : n ? '매달 ' + won(n) + '이 저절로 적혀요' : '관리비, 월세, 구독료처럼 매달 같은 날 나가는 돈을 넣어 두세요.';
+  }
+  function fixChips() { chips($('fCats'), S.categories.filter(function (c) { return c !== '미분류'; }), fixCat, function (x) { fixCat = x; fixChips(); }, true); chips($('fWho'), S.names, fixWho, function (x) { fixWho = x; fixChips(); }); }
+  function openFix() {
+    $('fName').value = $('fAmt').value = ''; fixCat = ''; fixWho = S.me; $('fDay').value = String(ymdw(today()).d); fixChips(); drawFix(); popup('fbox');
+    call('apiFix', [], function (v) { fixL = v; drawFix(); }, null, true);
+  }
+  for (var fd = 1; fd <= 31; fd++) { var fo = el('option', '', fd + '일'); fo.value = fd; $('fDay').appendChild(fo); }
+  $('fAmt').oninput = function () { var n = digits(this); this.value = n ? num(n) : ''; };
+  $('tFix').onclick = openFix; $('fShut').onclick = function () { popdown('fbox'); };
+  $('fGo').onclick = function () {
+    var b = this, e = { name: $('fName').value.trim(), amt: digits($('fAmt')), d: Number($('fDay').value), cat: fixCat, who: fixWho }; if (b.disabled) return;
+    if (!e.name) { $('fName').focus(); return; } if (!e.amt) { $('fAmt').focus(); return; } if (!e.cat) { toast('분류를 골라 주세요'); return; }
+    b.disabled = true; b.textContent = '저장 중';
+    call('apiFixAdd', [e], function (v) {
+      fixL = v.list; $('fName').value = $('fAmt').value = ''; fixCat = ''; fixChips(); drawFix(); $('fbox').scrollTop = 0; if (S.ym === v.state.ym) draw(v.state); else keep(v.state);
+      var f = v.list.filter(function (x) { return x.name === e.name && x.amt === e.amt && x.d === e.d; })[0]; toast(v.state.auto ? '오늘 것을 적었어요. 다음 달부터도 저절로 적혀요' : f ? md(fixNext(f)) + '부터 저절로 적혀요' : '저장했어요');
+    }, function () { b.disabled = false; b.textContent = '고정 지출 넣기'; });
+  };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { popdown('bbox'); popdown('fbox'); } });
+
+  /* ---- 말로 적기: 웹 앱은 마이크를 바로 켤 수 없어 자판을 열고 마이크를 누르도록 알려 준다 ---- */
+  $('tSay').onclick = function () { scrollTo(0, 0); $('text').focus({ preventScroll: true }); toast('자판의 🎤를 누르고 "스타벅스 만이천 원"처럼 말해 보세요'); };
+
   // 폰이 옛 화면을 10분쯤 붙잡고 있을 수 있어, 새 화면이 올라왔는지 직접 물어보고 바꾼다
-  var VER = '78ec5e4cff9c', verAt = 0;
+  var VER = 'f51ad18ea7ae', verAt = 0;
   function reopen() { location.reload(); }
   function renew(ms) {
     if (Date.now() - verAt < ms) return; verAt = Date.now();
