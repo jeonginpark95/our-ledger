@@ -215,7 +215,7 @@
 
   /* ---- 첫 화면 ---- */
   function draw(s) {
-    S = s; keep(s);
+    S = s; goal = 0; keep(s);
     $('sTitle').textContent = (Math.floor(s.ym / 100) === Math.floor(s.now / 100) ? '' : Math.floor(s.ym / 100) + '년 ') + s.month + '월에 쓴 돈'; $('prev').disabled = !s.prev; $('next').disabled = !s.next; $('me').textContent = s.me;
     $('sum').textContent = num(s.spend); $('sum').appendChild(el('small', '', '원'));
     var has = s.budget > 0, p = has ? s.spend / s.budget : 0;
@@ -250,7 +250,6 @@
   /* ---- 적기: 저장하면 짧은 알림만 뜬다 ---- */
   function grow() { var t = $('text'); t.style.height = '48px'; t.style.height = Math.min(140, Math.max(48, t.scrollHeight)) + 'px'; }
   $('text').oninput = grow;
-  function move(ym) { if (!ym) return; $('prev').disabled = $('next').disabled = true; call('apiState', [ym], draw, function (good) { if (!good) { $('prev').disabled = !S.prev; $('next').disabled = !S.next; } }); }
   $('prev').onclick = function () { move(S.prev); }; $('next').onclick = function () { move(S.next); };
   $('go').onclick = function () {
     var t = $('text').value.trim(); if (!t) { $('text').focus(); return; }
@@ -274,20 +273,41 @@
   };
   $('learn').onclick = function () { var e = cur; $('learn').disabled = true; call('apiLearn', [cur.content, cur.category], function () { if (cur === e) { learned = true; drawEdit(); } }, function () { if (cur === e) $('learn').disabled = learned; }); };
   /* ---- 시작 ---- */
-  // 지난번 화면을 폰에 남겨 두었다가 열자마자 보여 준다. 새 내용은 뒤에서 받아 온다
-  function keep(s) { try { if (s && s.ym === s.now) localStorage.setItem('ledger-last', JSON.stringify({ k: KEY, s: s })); } catch (e) {} }
-  function last() { try { var o = JSON.parse(localStorage.getItem('ledger-last')), d = new Date(); return o && o.k === KEY && o.s.now === d.getFullYear() * 100 + d.getMonth() + 1 ? o.s : null; } catch (e) { return null; } }
-  function lock() { try { localStorage.removeItem('ledger-last'); } catch (e) {} document.body.classList.add('locked'); $('lock').hidden = false; }
+  // 본 달들을 폰에 남겨 두었다가 바로 보여 준다. 새 내용은 뒤에서 받아 온다
+  var MON = {}, asked = {}, goal = 0;
+  function keep(s) { if (!s || !s.ym) return; MON[s.ym] = s; try { localStorage.setItem('ledger-last', JSON.stringify({ k: KEY, m: MON })); } catch (e) {} }
+  function last() { try { var o = JSON.parse(localStorage.getItem('ledger-last')), d = new Date(); if (!o || o.k !== KEY || !o.m) return null; MON = o.m; return MON[d.getFullYear() * 100 + d.getMonth() + 1] || null; } catch (e) { return null; } }
+  function arrows() { $('prev').disabled = !S.prev; $('next').disabled = !S.next; }
+  function arrive(s) {
+    if (s.ym !== S.ym) keep(s);
+    if (goal !== s.ym) return;
+    goal = 0; if (cur) arrows(); else { draw(s); ahead(); }
+  }
+  // 옆 달을 미리 받아 둔다
+  function ahead() {
+    [S.prev, S.next].forEach(function (ym) {
+      if (!ym || MON[ym] || Date.now() - (asked[ym] || 0) < 30000) return;
+      asked[ym] = Date.now(); call('apiState', [ym], arrive, null, true);
+    });
+  }
+  function move(ym) {
+    if (!ym) return;
+    var s = MON[ym];
+    if (s) { draw(Object.assign({}, s, { now: S.now, talk: null, next: s.next || (ym < S.now ? (ym % 100 === 12 ? ym + 89 : ym + 1) : 0) })); load(); return; }
+    goal = ym; $('prev').disabled = $('next').disabled = true; $('ref').classList.add('spin');
+    call('apiState', [ym], arrive, function (good) { if (!busy) $('ref').classList.remove('spin'); if (!good && goal === ym) { goal = 0; arrows(); } });
+  }
+  function lock() { MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); } catch (e) {} document.body.classList.add('locked'); $('lock').hidden = false; }
   var busy = false, got = 0;
   function load(tap) {
     if (busy) return; busy = true; $('ref').classList.add('spin');
-    var at = S && S.ym;
+    var was = S, at = S && S.ym;
     call('apiState', S && S.ym !== S.now ? [S.ym] : [], function (s) {
       kept(KEY); got = Date.now();
       // 불러오는 사이에 적거나 고치거나 달을 옮겼으면 옛 내용으로 덮지 않는다
-      if (!cur && !$('go').disabled && (S && S.ym) === at) draw(s);
+      if (!cur && !goal && !$('go').disabled && S === was) { draw(s); ahead(); }
       if (tap) toast('최신 내역이에요'); talk();
-    }, function (good) { busy = false; got = Date.now(); $('ref').classList.remove('spin'); if (!good && !S) $('sum').textContent = '불러오지 못했어요'; });
+    }, function (good) { busy = false; got = Date.now(); $('ref').classList.remove('spin'); if (!good && !S) $('sum').textContent = '불러오지 못했어요'; if (good && at && S.ym !== at) load(); });
   }
   $('ref').onclick = function () { if (KEY) load(true); };
   $('lgo').onclick = function () {
