@@ -181,6 +181,8 @@
   main .tops { gap:8px; margin-top:10px; padding-bottom:4px; } .tops .top { display:flex; align-items:center; gap:6px; min-width:0; padding:8px 13px; border-radius:16px; font-size:14px; white-space:nowrap; } .tops .top .e { font-size:17px; } .tops + section .day:first-child { margin-top:14px; }
   main .hero { padding:16px 20px 16px; } .hero .bar { margin:8px 0 6px; } main .entry { margin-top:10px; }
   .pills .note { flex:1 0 auto; width:auto; max-width:calc(100vw - 32px); padding:9px 14px; font-size:14px; }
+  .cb { flex:none; display:flex; flex-direction:column; align-items:center; justify-content:center; width:40px; color:var(--mute); } .entry .cb { height:48px; margin:0 -4px; } .cb.set { color:var(--main); } .cb span { font-size:12px; line-height:1.1; font-weight:700; } .shead .cb { margin:0 -8px 0 -6px; border-radius:14px; }
+  #tGrid button { justify-content:center; padding:0; height:46px; }
 
 </style>
 </head>
@@ -202,6 +204,7 @@
   </section>
   <section class="entry">
     <textarea id="text" rows="1" placeholder="사용처와 금액을 입력해 주세요" aria-label="쓴 돈 적기" enterkeyhint="done"></textarea>
+    <button id="wDay" class="cb" aria-haspopup="dialog" aria-label="쓴 날 고르기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg><span></span></button>
     <button id="go" class="go">저장</button>
   </section>
   <div id="msg" class="msg" role="alert" hidden></div>
@@ -266,13 +269,18 @@
   <div class="acts"><button id="cShut" class="ok">닫기</button></div>
 </section>
 <section id="edit" class="sheet" role="dialog" aria-modal="true" aria-label="내역 고치기" tabindex="-1" hidden>
-  <div class="shead"><span id="eIco" class="ico" aria-hidden="true"></span><div class="mid"><span id="eName" class="name"></span><span id="eMeta" class="meta"></span></div><span id="eAmt" class="amt"></span></div>
+  <div class="shead"><span id="eIco" class="ico" aria-hidden="true"></span><div class="mid"><span id="eName" class="name"></span><span id="eMeta" class="meta"></span></div><span id="eAmt" class="amt"></span><button id="eDay" class="cb" aria-haspopup="dialog" aria-label="날짜 바꾸기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg></button></div>
   <div id="eRe" class="res" hidden></div>
   <div class="label">분류</div><div id="eCats" class="chips"></div>
   <div class="label">누가 냈나요</div><div id="eWho" class="chips"></div>
   <div class="label">누구를 위해 썼나요</div><div id="eUse" class="chips"></div>
   <button id="learn" class="learn"></button>
   <div class="acts"><button id="del" class="del">삭제</button><button id="close" class="ok">닫기</button></div>
+</section>
+<section id="tbox" class="sheet" role="dialog" aria-modal="true" aria-label="날짜 고르기" tabindex="-1" hidden>
+  <div class="chead"><button id="tPrev" aria-label="앞 달">‹</button><b id="tTitle"></b><button id="tNext" aria-label="뒤 달">›</button></div>
+  <div id="tGrid" class="grid"></div>
+  <div class="acts"><button id="tShut" class="ok">닫기</button></div>
 </section>
 <script>
   var API_URL = 'https://script.google.com/macros/s/AKfycbwUfkkxDu4dYCf64m26ZFFiztojmr4b1QvOjsf-93nsO-FsEUu4oQite6VN-ATsE5w/exec';
@@ -416,9 +424,9 @@
     // 기다리는 동안 적은 글을 목록 맨 위에 먼저 보여 준다
     var hold = el('ul', 'hold'), hi = el('li'); hi.appendChild(el('span', 'name', t)); hi.appendChild(el('span', 'meta', '저장하는 중')); hold.appendChild(hi); $('list').insertBefore(hold, $('list').firstChild);
     $('text').value = ''; grow(); $('text').blur();
-    call('apiAdd', [t], function (v) {
-      var e = v.entry;
-      fresh = e.row; draw(v.state); talk(); toast('저장했어요 · ' + (e.content.length > 12 ? e.content.slice(0, 12) + '…' : e.content) + ' ' + won(e.amount));
+    call('apiAdd', wDate ? [t, wDate] : [t], function (v) {
+      var e = v.entry, dw = day(e.date); setDay('');
+      fresh = e.row; draw(v.state); talk(); toast('저장했어요 · ' + (dw === '오늘' ? '' : dw + ' · ') + (e.content.length > 12 ? e.content.slice(0, 12) + '…' : e.content) + ' ' + won(e.amount));
     }, function (good) { if (!good) { hold.remove(); if (!$('text').value) $('text').value = t; grow(); } $('go').disabled = false; $('go').textContent = '저장'; });
   };
   $('text').onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('go').click(); } };
@@ -455,7 +463,7 @@
     goal = ym; $('prev').disabled = $('next').disabled = true; $('ref').classList.add('spin');
     call('apiState', [ym], arrive, function (good) { if (!busy) $('ref').classList.remove('spin'); if (!good && goal === ym) { goal = 0; arrows(); } });
   }
-  function lock() { clearTimeout(tap && tap.t); tap = null; $('pick').hidden = true; MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); localStorage.removeItem('ledger-days'); } catch (e) {} ANN = []; dayGot = 0; dayVer++; if (!$('cal').hidden) shutCal(); if (!$('jbox').hidden) shutJar(); if (!$('abox').hidden) shutAward(); popdown('bbox'); popdown('fbox'); popdown('vbox'); fixL = null; document.body.classList.add('locked'); $('lock').hidden = false; }
+  function lock() { clearTimeout(tap && tap.t); tap = null; $('pick').hidden = true; MON = {}; goal = 0; try { localStorage.removeItem('ledger-last'); localStorage.removeItem('ledger-days'); } catch (e) {} ANN = []; dayGot = 0; dayVer++; if (!$('cal').hidden) shutCal(); if (!$('jbox').hidden) shutJar(); if (!$('abox').hidden) shutAward(); popdown('bbox'); popdown('fbox'); popdown('vbox'); popdown('tbox'); fixL = null; document.body.classList.add('locked'); $('lock').hidden = false; }
   var busy = false, got = 0;
   // 지난번에 본 뒤로 상대가 내 내역에 남긴 반응을 알려 준다
   function newRe(a, b) {
@@ -590,7 +598,7 @@
   function hint() { var t = lunar && lunarPick(); $('lHint').textContent = t ? ymdw(sel).y + '년에는 양력 ' + mdw(t) + '이에요' : lunar ? '이 해에는 없는 날이에요' : ''; }
   [['lM', 12, '월'], ['lD', 30, '일']].forEach(function (x) { for (var i = 1; i <= x[1]; i++) { var o = el('option', '', i + x[2]); o.value = i; $(x[0]).appendChild(o); } $(x[0]).onchange = hint; });
   $('date').onclick = $('note').onclick = openCal; $('cShut').onclick = shutCal;
-  $('back').onclick = function () { if (!$('cal').hidden) shutCal(); else if (!$('jbox').hidden) shutJar(); else if (!$('abox').hidden) shutAward(); else if (!$('bbox').hidden) popdown('bbox'); else if (!$('fbox').hidden) popdown('fbox'); else if (!$('vbox').hidden) popdown('vbox'); else shut(); };
+  $('back').onclick = function () { if (!$('tbox').hidden) pickShut(); else if (!$('cal').hidden) shutCal(); else if (!$('jbox').hidden) shutJar(); else if (!$('abox').hidden) shutAward(); else if (!$('bbox').hidden) popdown('bbox'); else if (!$('fbox').hidden) popdown('fbox'); else if (!$('vbox').hidden) popdown('vbox'); else shut(); };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('cal').hidden) shutCal(); });
   $('cPrev').onclick = function () { if (view > 2026 * 12) { view--; drawCal(); } }; $('cNextM').onclick = function () { if (view < 2046 * 12 + 11) { view++; drawCal(); } };
   $('dName').onkeydown = function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('dGo').click(); } };
@@ -937,8 +945,41 @@
   }
   $('vs').onclick = openVs; $('vShut').onclick = function () { popdown('vbox'); };
 
+  /* ---- 날짜 고르기: 적을 때와 고칠 때 같이 쓴다 ---- */
+  var pkView = 0, pkSel = 0, pkFn = null, wDate = '';
+  function isoOf(t) { var u = ymdw(t); return u.y + '-' + two(u.m) + '-' + two(u.d); }
+  function drawPick() {
+    var y = Math.floor(pkView / 12), m = pkView % 12, a = Date.UTC(y, m, 1), n = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), box = $('tGrid'), now = today(); box.textContent = '';
+    $('tTitle').textContent = y + '년 ' + (m + 1) + '월';
+    '일월화수목금토'.split('').forEach(function (w) { box.appendChild(el('span', 'wk', w)); });
+    for (var i = 0; i < ymdw(a).w; i++) box.appendChild(el('span'));
+    for (var d = 1; d <= n; d++) (function (t) {
+      var b = el('button', (ymdw(t).w ? '' : 'red') + (t === now ? ' now' : ''), String(ymdw(t).d)); b.setAttribute('aria-pressed', t === pkSel); b.setAttribute('aria-label', mdw(t));
+      b.onclick = function () { var f = pkFn; pickShut(); f(isoOf(t)); }; box.appendChild(b);
+    })(a + (d - 1) * DAY);
+  }
+  function chooseDay(s, fn) {
+    var a = String(s).split('-'), t = Date.UTC(a[0], a[1] - 1, a[2]); pkSel = t || today(); pkFn = fn; var u = ymdw(pkSel); pkView = u.y * 12 + u.m - 1;
+    drawPick(); if (cur) { $('edit').hidden = true; $('tbox').hidden = false; $('tbox').focus(); } else popup('tbox');
+  }
+  function pickShut() { if ($('tbox').hidden) return; if (cur) { $('tbox').hidden = true; $('edit').hidden = false; $('eDay').focus(); } else popdown('tbox'); }
+  $('tPrev').onclick = function () { pkView--; drawPick(); }; $('tNext').onclick = function () { pkView++; drawPick(); }; $('tShut').onclick = pickShut;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') pickShut(); });
+  function setDay(v) { wDate = v === isoOf(today()) ? '' : v; var b = $('wDay'), a = wDate.split('-'); b.classList.toggle('set', !!wDate); b.lastChild.textContent = wDate ? +a[1] + '/' + +a[2] : ''; b.setAttribute('aria-label', wDate ? '쓴 날 ' + day(wDate) + ', 바꾸기' : '쓴 날 고르기'); }
+  $('wDay').onclick = function () { if (!$('go').disabled) chooseDay(wDate || isoOf(today()), setDay); };
+  $('eDay').onclick = function () {
+    chooseDay(cur.date, function (v) {
+      var e = cur, old = e.date, was = S.ym, ym = Number(v.slice(0, 7).replace('-', '')); if (v === old) return;
+      e.date = v; calm(); drawEdit();
+      call('apiEdit', [id(), { date: v }, ym], function (s) {
+        if (ym !== was) { delete MON[was]; delete asked[was]; }   // 떠나온 달은 다시 받는다
+        if (S.ym === was) { draw(s); ahead(); } else keep(s); toast(day(v) + '로 옮겼어요');
+      }, function (good) { if (!good) { e.date = old; if (cur === e) drawEdit(); } });
+    });
+  };
+
   // 폰이 옛 화면을 10분쯤 붙잡고 있을 수 있어, 새 화면이 올라왔는지 직접 물어보고 바꾼다
-  var VER = 'ddb73e95733c', verAt = 0;
+  var VER = '8271eebc4dca', verAt = 0;
   function reopen() { location.reload(); }
   function renew(ms) {
     if (Date.now() - verAt < ms) return; verAt = Date.now();
